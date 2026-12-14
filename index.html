@@ -97,7 +97,7 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
   var AR = root.AR = root.AR || {};
   AR.config = {
     REPO: 'BayPam/MineSurvey2k27',
-    VERSION: '1.0.4'
+    VERSION: '1.0.5'
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -1447,8 +1447,8 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
 (function (root) {
   var AR = root.AR = root.AR || {};
   var log = AR.log, HOST = 'https://huggingface.co/';
-  var MAX_PARALLEL = 8, RETRIES = 2;
-  var stats = { bytes: 0, requests: 0 }, active = 0, waiting = [];
+  var MAX_PARALLEL = 4, RETRIES = 5, BLOCK = 2 * 1048576, MAX_BLOCKS = 8;  // pembaca TIFF meminta ratusan potongan kecil: digabung jadi blok 2 MB
+  var backoff = 500, stats = { bytes: 0, requests: 0 }, active = 0, waiting = [];
 
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function acquire() {  // batasi permintaan paralel (pembaca TIFF meminta banyak tile sekaligus)
@@ -1465,7 +1465,7 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
       return acquire().then(function () {
         return fetch(url, init).then(function (r) { release(); return r; }, function (e) { release(); throw e; });
       }).then(function (r) {
-        if (r.status >= 500 && attempt < RETRIES) return retry('HTTP ' + r.status);
+        if ((r.status >= 500 || r.status === 429) && attempt < RETRIES) return retry('HTTP ' + r.status);  // 429 = dibatasi server: tunggu lalu ulang
         return r;
       }, function (e) {
         if (attempt < RETRIES) return retry(e && e.message);
@@ -1474,7 +1474,7 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
     }
     function retry(why) {
       attempt++; log('WARN Hub ulang', what, 'percobaan', attempt, why);
-      return sleep(300 * attempt).then(go);
+      return sleep(backoff * attempt).then(go);
     }
     return go();
   }
@@ -1504,25 +1504,60 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
     });
   }
 
+  function resolveUrl(meta) { return HOST + 'datasets/' + AR.config.REPO + '/resolve/main/' + meta.id.split('/').map(encodeURIComponent).join('/'); }
+
+  // satu permintaan Range (atau seluruh berkas bila range null). Setelah pengalihan pertama, alamat CDN akhir dipakai ulang
+  // (permintaan berikutnya tidak lagi melewati pengalih HF yang dibatasi lajunya); gagal -> kembali ke alamat resmi.
+  function fetchBytes(meta, a, b, whole) {
+    var t0 = performance.now(), via = meta.direct || resolveUrl(meta), what = meta.name + (whole ? '' : ' ' + a + '-' + (b - 1));
+    var init = whole ? {} : { headers: { Range: 'bytes=' + a + '-' + (b - 1) } };
+    return request(via, init, what).then(function (r) {
+      if (meta.direct && (r.status === 401 || r.status === 403 || r.status === 404)) { meta.direct = null; log('WARN Hub alamat CDN kedaluwarsa, pakai alamat resmi', meta.name); return fetchBytes(meta, a, b, whole); }
+      if (r.status !== 206 && r.status !== 200) return failText(r).then(function (e) { throw e; });
+      if (!meta.direct && r.redirected && r.url && r.url !== via) meta.direct = r.url;
+      return r.arrayBuffer().then(function (ab) {
+        if (r.status === 200 && !whole) {  // server mengabaikan Range: potong di sini
+          log('WARN Hub membalas 200 untuk Range', meta.name, a + '-' + b, 'terunduh', ab.byteLength);
+          stats.bytes += ab.byteLength; return ab.slice(a, b);
+        }
+        if (ab.byteLength !== (whole ? meta.size : b - a)) throw new Error('Unduhan ' + meta.name + ' tidak lengkap (' + ab.byteLength + ' dari ' + (b - a) + ' byte)');
+        stats.bytes += ab.byteLength;
+        if (ab.byteLength > 65536) log('Hub unduh', meta.name, ab.byteLength, 'byte', Math.round(performance.now() - t0), 'ms');
+        return ab;
+      });
+    });
+  }
+
+  // blok 2 MB bernomor; permintaan serentak ke blok yang sama berbagi satu unduhan; hanya MAX_BLOCKS terakhir disimpan
+  function block(meta, i) {
+    var c = meta.blocks || (meta.blocks = { map: {}, order: [] });
+    if (c.map[i]) return c.map[i];
+    var p = c.map[i] = fetchBytes(meta, i * BLOCK, Math.min(meta.size, (i + 1) * BLOCK), false);
+    c.order.push(i);
+    p.catch(function () { delete c.map[i]; });  // gagal: boleh dicoba lagi
+    while (c.order.length > MAX_BLOCKS) delete c.map[c.order.shift()];
+    return p;
+  }
+  function viaBlocks(meta, start, end) {
+    var i0 = Math.floor(start / BLOCK), i1 = Math.floor((end - 1) / BLOCK), ps = [];
+    for (var i = i0; i <= i1; i++) ps.push(block(meta, i));
+    return Promise.all(ps).then(function (bs) {
+      var out = new Uint8Array(end - start), pos = 0;
+      bs.forEach(function (ab, k) {
+        var base = (i0 + k) * BLOCK, a = Math.max(start, base) - base, b = Math.min(end, base + ab.byteLength) - base;
+        out.set(new Uint8Array(ab, a, b - a), pos); pos += b - a;
+      });
+      return out.buffer;
+    });
+  }
+
   // tampilan [start,end) atas berkas Hub; dapat di-slice berantai seperti Blob
   function view(meta, start, end) {
     var whole = start === 0 && end === meta.size;
     function bytes() {
       if (end <= start) return Promise.resolve(new ArrayBuffer(0));
-      var t0 = performance.now(), init = whole ? {} : { headers: { Range: 'bytes=' + start + '-' + (end - 1) } };
-      return request(HOST + 'datasets/' + AR.config.REPO + '/resolve/main/' + meta.id.split('/').map(encodeURIComponent).join('/'), init, meta.name + ' ' + start + '-' + (end - 1)).then(function (r) {
-        if (r.status !== 206 && r.status !== 200) return failText(r).then(function (e) { throw e; });
-        return r.arrayBuffer().then(function (ab) {
-          if (r.status === 200 && !whole) {  // server mengabaikan Range: potong di sini
-            log('WARN Hub membalas 200 untuk Range', meta.name, start + '-' + end, 'terunduh', ab.byteLength);
-            stats.bytes += ab.byteLength; return ab.slice(start, end);
-          }
-          if (ab.byteLength !== end - start) throw new Error('Unduhan ' + meta.name + ' tidak lengkap (' + ab.byteLength + ' dari ' + (end - start) + ' byte)');
-          stats.bytes += ab.byteLength;
-          if (ab.byteLength > 65536) log('Hub unduh', meta.name, ab.byteLength, 'byte', Math.round(performance.now() - t0), 'ms');
-          return ab;
-        });
-      });
+      if (!whole && meta.size > 4 * BLOCK && end - start < BLOCK) return viaBlocks(meta, start, end);
+      return fetchBytes(meta, start, end, whole);
     }
     var v = {
       name: meta.name, size: end - start, lastModified: 0,  // modifiedTime berisi oid, bukan tanggal
@@ -1540,7 +1575,7 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
     return view(meta, 0, meta.size);
   }
 
-  AR.hub = { list: list, walk: list, remoteFile: remoteFile, stats: function () { return { bytes: stats.bytes, requests: stats.requests }; } };
+  AR.hub = { setBackoff: function (ms) { backoff = ms; }, list: list, walk: list, remoteFile: remoteFile, stats: function () { return { bytes: stats.bytes, requests: stats.requests }; } };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -1572,11 +1607,17 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
     });
     return best;
   }
+  // nama DXF sama di dua folder -> hanya satu yang dipakai (jalur terakhir menurut abjad); yang lain tidak ditampilkan
+  function uniqByName(list) {
+    var by = {};
+    (list || []).forEach(function (f) { var k = String(f.name).toLowerCase(), o = by[k]; if (!o || String(f.path || f.id) > String(o.path || o.id)) by[k] = f; });
+    return Object.keys(by).map(function (k) { return by[k]; });
+  }
   function same(rec, f) { return !!rec && rec.id === f.id && rec.modifiedTime === f.modifiedTime; }
   // files: hasil walk; rec: catatan 'sync' (boleh null); have: {ortho:bool, dem:bool, designs:{id:true}} (data lokal benar-benar ada)
   // -> {ortho: berkas|null, dem: berkas|null, add: [berkas DXF], remove: ['hf:id'], keep: n}
   function diff(files, rec, have) {
-    var c = classify(files), o = newest(c.ortho), d = newest(c.dem), r = rec || {}, h = have || {}, hd = h.designs || {}, rd = r.designs || {};
+    var c = classify(files); c.designs = uniqByName(c.designs); var o = newest(c.ortho), d = newest(c.dem), r = rec || {}, h = have || {}, hd = h.designs || {}, rd = r.designs || {};
     var plan = { ortho: null, dem: null, add: [], remove: [], keep: 0 }, ids = {};
     if (o && !(same(r.ortho, o) && h.ortho)) plan.ortho = o;
     if (d && !(same(r.dem, d) && h.dem)) plan.dem = d;
@@ -1601,7 +1642,7 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
     }
 
     function doRun() {
-      var t0 = performance.now(), st0 = AR.hub.stats(), errors = [], rec;
+      var t0 = performance.now(), st0 = AR.hub.stats(), errors = [], dxfFail = 0, rec;
       log('sinkron mulai', 'online=' + navigator.onLine);
       return getRec().then(function (r) {
         rec = r || {}; rec.designs = rec.designs || {}; lastAt = rec.at || null;
@@ -1611,17 +1652,17 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
           var plan = diff(files, rec, have());
           log('sinkron rencana', 'ortho:', plan.ortho ? plan.ortho.name : '-', 'dem:', plan.dem ? plan.dem.name : '-', 'DXF baru/ubah:', plan.add.length, 'hapus:', plan.remove.length, 'tetap:', plan.keep);
           var seq = Promise.resolve();
-          function step(name, fn) {
+          function step(name, fn, isDxf) {
             seq = seq.then(function () { cur = name; emit({ state: 'downloading', name: name }); return fn(); }).then(function (ok) {
-              if (!ok) { var m = (loader.lastError || 'gagal') + ''; errors.push(name + ': ' + m); log('ERROR sinkron', name, m); }
-            }, function (e) { errors.push(name + ': ' + (e && e.message)); log('ERROR sinkron', name, e && e.message); });
+              if (!ok) { var m = (loader.lastError || 'gagal') + ''; errors.push(name + ': ' + m); if (isDxf) dxfFail++; log('ERROR sinkron', name, m); }
+            }, function (e) { errors.push(name + ': ' + (e && e.message)); if (isDxf) dxfFail++; log('ERROR sinkron', name, e && e.message); });
           }
           plan.add.forEach(function (f) {
             step(f.name, function () {
               var old = world.designs.filter(function (d) { return d.id === 'hf:' + f.id; })[0];
               return loader.addDxf([AR.hub.remoteFile(f)], { id: 'hf:' + f.id, source: 'hf', keep: old && { visible: old.visible, elev: old.elev, view: old.view, color: old.color } })
                 .then(function (ok) { if (ok) { rec.designs[f.id] = f.modifiedTime; return putRec(rec).then(function () { return true; }); } return false; });
-            });
+            }, true);
           });
           [['dem', 'loadDem'], ['ortho', 'loadOrtho']].forEach(function (k) {
             var f = plan[k[0]]; if (!f) return;
@@ -1635,7 +1676,7 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
           // hapus paling akhir, dan hanya bila semua unduhan berhasil: sinkron yang gagal tidak boleh mengosongkan data di HP
           seq = seq.then(function () {
             if (!plan.remove.length) return;
-            if (errors.length) { log('sinkron tunda hapus', plan.remove.length, 'desain: ada unduhan gagal'); return; }
+            if (dxfFail) { log('sinkron tunda hapus', plan.remove.length, 'desain: ada unduhan DXF gagal'); return; }
             return plan.remove.reduce(function (q, id) {
               return q.then(function () { loader.removeDesign(id); delete rec.designs[id.slice(id.indexOf(':') + 1)]; log('sinkron hapus desain', id); return putRec(rec); });
             }, Promise.resolve());
@@ -1667,8 +1708,17 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
     };
     // dipanggil saat online kembali (debounce)
     S.onOnline = function () { clearTimeout(timer); timer = setTimeout(function () { log('online lagi, sinkron'); S.run(); }, 1500); };
+    // gagal -> ulang otomatis 1, 3, 10 menit kemudian; aplikasi kembali terlihat setelah >10 menit -> sinkron lagi
+    var retryN = 0, retryT = null, lastTry = 0;
+    function after(res) {
+      clearTimeout(retryT);
+      if (res && res.status === 'error') { var d = [60, 180, 600][retryN++]; if (d) retryT = setTimeout(function () { log('ulang sinkron otomatis', retryN); S.run().then(after); }, d * 1000); }
+      else retryN = 0;
+    }
     S.autoStart = function () {
-      S.run();
+      var go = function () { lastTry = Date.now(); return S.run().then(after); };
+      go();
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && !S.isRunning() && Date.now() - lastTry > 600000) { log('aplikasi dibuka lagi, sinkron'); go(); } });
       window.addEventListener('online', S.onOnline);
       window.addEventListener('offline', function () { log('offline'); });
     };
@@ -2318,7 +2368,7 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
     function showPopup(e, n) {
       var z = world.groundAt(e, n);
       S.mark = { e: e, n: n };
-      popup.innerHTML = '<b>E</b> ' + e.toFixed(1) + '<br><b>N</b> ' + n.toFixed(1) + '<br><b>RL tanah</b> ' + (z === null ? '- <small>(' + (world.dem ? 'di luar DEM' : 'belum ada DEM') + ')</small>' : z.toFixed(1) + ' m');
+      popup.innerHTML = '<b>N</b> ' + n.toFixed(2) + '<br><b>E</b> ' + e.toFixed(2) + '<br><b>Elv Act</b> ' + (z === null ? '- <small>(' + (world.dem ? 'di luar DEM' : 'belum ada DEM') + ')</small>' : z.toFixed(2) + ' m');
       popup.style.display = 'block'; S.dirty = true;
     }
     function closePopup() { S.mark = null; popup.style.display = 'none'; S.dirty = true; }
