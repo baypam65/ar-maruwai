@@ -1,5 +1,5 @@
-// Service worker AR Tambang. Placeholder ar-tambang-1.0.0-340936c1 diisi build.py (versi + hash isi) agar tiap build menghasilkan sw.js berbeda.
-var CACHE = 'ar-tambang-1.0.0-340936c1';
+// Service worker Surnav. Placeholder ar-tambang-1.0.4-ae714112 diisi build.py (versi + hash isi) agar tiap build menghasilkan sw.js berbeda.
+var CACHE = 'ar-tambang-1.0.4-ae714112';
 var PRECACHE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
 self.addEventListener('install', function (e) {
@@ -13,7 +13,7 @@ self.addEventListener('activate', function (e) {
 function put(req, res) { if (res && res.ok) { var c = res.clone(); caches.open(CACHE).then(function (ch) { ch.put(req, c); }); } return res; }
 self.addEventListener('fetch', function (e) {
   var r = e.request, u = new URL(r.url);
-  if (r.method !== 'GET' || u.origin !== self.location.origin) return;  // googleapis.com dll: lewat apa adanya, tidak pernah di-cache
+  if (r.method !== 'GET' || u.origin !== self.location.origin) return;  // huggingface.co / hf.co dll: lewat apa adanya, tidak pernah di-cache
   var page = r.mode === 'navigate' || /(^|\/)(index\.html)?$/.test(u.pathname);
   if (page) {  // jaringan dulu supaya versi baru datang saat online; cache bila offline
     e.respondWith(fetch(r).then(function (res) { return put('index.html', res); }, function () {
