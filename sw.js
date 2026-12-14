@@ -1,5 +1,5 @@
-// Service worker Surnav. Placeholder ar-tambang-1.0.15-a067fc19 diisi build.py (versi + hash isi) agar tiap build menghasilkan sw.js berbeda.
-var CACHE = 'ar-tambang-1.0.15-a067fc19';
+// Service worker Surnav. Placeholder ar-tambang-1.0.15-187bd5d5 diisi build.py (versi + hash isi) agar tiap build menghasilkan sw.js berbeda.
+var CACHE = 'ar-tambang-1.0.15-187bd5d5';
 var PRECACHE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
 self.addEventListener('install', function (e) {

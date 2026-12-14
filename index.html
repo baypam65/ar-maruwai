@@ -32,18 +32,18 @@ body.map #video,body.map #canvas,body.map #mini{display:none}
 .dnone{color:#bbb;font-size:12px;margin:2px 0}
 
 /* chrome gaya peta lapangan */
-:root{--pn:rgba(24,26,32,.82);--bd:rgba(255,255,255,.12);--ac:#f5b82e}
+:root{--pn:rgba(18,38,70,.88);--bd:rgba(255,255,255,.2);--ac:#8db4ee}
 #titlebar,#chip,#rail,#scalebox,#gpspill,#card,#banner,#hud,#mini{position:fixed;z-index:5;box-sizing:border-box}
 #titlebar,#chip,#scalebox,#gpspill,#card,.rb,#banner,#hud{background:var(--pn);border:1px solid var(--bd);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff}
 #titlebar{top:10px;left:10px;right:10px;height:52px;border-radius:16px;display:flex;align-items:center;padding:0 5px 0 16px}
 .ttl{flex:1;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #titlebar .rb{width:42px;height:42px;background:transparent;border:0;backdrop-filter:none}
-#chip.old{background:rgba(120,90,10,.88);border-color:#f5b82e;color:#ffe08a}
+#chip.old{background:rgba(30,64,115,.94);border-color:#8db4ee;color:#dbe8ff}
 #chip{top:68px;left:10px;right:10px;height:36px;border-radius:14px;font:13px system-ui,sans-serif;text-align:left;padding:0 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rb{display:flex;align-items:center;justify-content:center;border-radius:50%;padding:0}
 #rail{right:10px;bottom:176px;display:flex;flex-direction:column;gap:10px}
 #rail .rb{width:48px;height:48px}
-#rail .rb.on{border-color:var(--ac);background:rgba(245,184,46,.25)}
+#rail .rb.on{border-color:var(--ac);background:rgba(63,110,180,.6)}
 .rb:active{background:rgba(60,64,74,.95)}
 body:not(.map) .map-only{display:none!important}
 .i-map,.t-map,.l-map{display:none}
@@ -54,7 +54,7 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
 #scale-b{display:block;height:5px;border:2px solid #fff;border-top:0;box-sizing:border-box}
 #gpspill{right:10px;bottom:120px;height:30px;border-radius:15px;padding:0 13px;display:flex;align-items:center;gap:7px;font:13px system-ui,sans-serif}
 #gpspill i{width:9px;height:9px;border-radius:50%;background:#8a8f98}
-#gpspill.on i{background:#3ddc84}#gpspill.off i{background:#ff5252}#gpspill.warn i{background:var(--ac)}
+#gpspill.on i{background:#3ddc84}#gpspill.off i{background:#ff5252}#gpspill.warn i{background:#ffb300}
 #card{left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);bottom:10px;border-radius:16px;padding:8px 16px;display:flex;gap:10px;align-items:stretch}
 #card .cl{flex:1;min-width:0;text-align:center}
 #card{background:rgba(24,26,32,.5);text-shadow:0 1px 3px rgba(0,0,0,.85)}  /* hanya kartu koordinat yang lebih transparan */
@@ -91,10 +91,10 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
 #survey .srow button{padding:2px 9px}
 #c3d{position:fixed;inset:0;width:100%;height:100%;display:none;background:#0a0f14;touch-action:none;z-index:1}
 body.d3 #video,body.d3 #canvas,body.d3 #mini,body.d3 #card,body.d3 #scalebox,body.d3 #reticle,body.d3 #pickbtn,body.d3 #linebtn,body.d3 #fitbtn,body.d3 #followbtn,body.d3 #gpspill{display:none!important}
-#d3btn.on{border-color:var(--ac);background:rgba(245,184,46,.25)}
+#d3btn.on{border-color:var(--ac);background:rgba(63,110,180,.6)}
 #chip:not(.old){display:none}  /* keterangan data hanya muncul bila data lama (> 7 hari); tanggal ada di kartu koordinat */
 .t-3d{display:none}body.d3 .t-3d{display:inline}body.d3 .t-ar{display:none}
-#rail .d3-only{display:none}body.d3 #rail .d3-only{display:flex}#f3btn.on{border-color:var(--ac);background:rgba(245,184,46,.25)}
+#rail .d3-only{display:none}body.d3 #rail .d3-only{display:flex}#f3btn.on{border-color:var(--ac);background:rgba(63,110,180,.6)}
 #start .credit{margin-top:36px;font-size:12px;line-height:1.5;opacity:.65}  /* mengikuti isi (di bawah tombol), tidak menempel tepi layar */
 #start .credit b{font-weight:600}
 #msg.ok{color:#3ddc84}#msg.no{color:#ff8a80}#msg{font-size:16px;font-weight:600;max-width:340px}
@@ -111,18 +111,18 @@ body.d3 #video,body.d3 #canvas,body.d3 #mini,body.d3 #card,body.d3 #scalebox,bod
 #pick .pk-none{padding:16px 4px;opacity:.7;font-size:14px}
 #pick .pk-ok{margin-top:12px;font-size:17px;padding:12px;border:0;border-radius:8px;background:#00bcd4;color:#000;font-weight:bold}
 .dtag.monthly{background:#6a1b9a}
-#pick .pk-prev{margin:2px 0 6px;font-size:14px;padding:9px;border:1px solid var(--ac);border-radius:8px;background:rgba(245,184,46,.18);color:#fff}
+#pick .pk-prev{margin:2px 0 6px;font-size:14px;padding:9px;border:1px solid var(--ac);border-radius:8px;background:rgba(63,110,180,.45);color:#fff}
 
 /* penggaris: panel ukuran + penampang di bawah, hanya di tampilan Peta */
 #ruler{position:fixed;left:8px;right:68px;bottom:8px;z-index:7;display:none;box-sizing:border-box;padding:8px 10px;border-radius:14px;background:rgba(10,12,16,.96);color:#fff;font-size:12px}
 #ruler.on{display:block}body:not(.map) #ruler{display:none}
-#ruler .rl-t{font-weight:700;margin-bottom:4px;color:#ffeb3b}#ruler .rl-x{position:absolute;right:6px;top:4px;background:none;border:0;color:#fff;font-size:16px;padding:6px}
+#ruler .rl-t{font-weight:700;margin-bottom:4px;color:#8db4ee}#ruler .rl-x{position:absolute;right:6px;top:4px;background:none;border:0;color:#fff;font-size:16px;padding:6px}
 #ruler .rl-g{display:grid;grid-template-columns:1fr auto;gap:1px 12px}#ruler .rl-g b{text-align:right;font-family:ui-monospace,monospace;font-weight:600}
 #ruler .rl-c{display:block;width:100%;height:150px;margin-top:6px;border-top:1px solid rgba(255,255,255,.15)}
-#rulerbtn.on{border-color:var(--ac);background:rgba(245,184,46,.25)}
+#rulerbtn.on{border-color:var(--ac);background:rgba(63,110,180,.6)}
 
-#installbar{position:fixed;left:10px;right:10px;top:10px;z-index:60;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:rgba(20,22,28,.95);border:1px solid var(--ac,#f5b82e);color:#fff;font-size:13px;line-height:1.35}
-#installbar span{flex:1}#installbar button{border:0;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;background:#f5b82e;color:#111}#installbar .ib-x{background:none;color:#fff;padding:8px}
+#installbar{position:fixed;left:10px;right:10px;top:10px;z-index:60;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:rgba(18,38,70,.96);border:1px solid var(--ac,#8db4ee);color:#fff;font-size:13px;line-height:1.35}
+#installbar span{flex:1}#installbar button{border:0;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;background:#2a5aa0;color:#fff}#installbar .ib-x{background:none;color:#fff;padding:8px}
 
 </style></head><body><div id="app"></div>
 <script>window.AR_PWA=true;</script>
@@ -2616,7 +2616,25 @@ body.d3 #video,body.d3 #canvas,body.d3 #mini,body.d3 #card,body.d3 #scalebox,bod
     });
   }
 
-  AR.kawasan = { contains: contains, check: check, locate: locate };
+  // izin harian: pemeriksaan lokasi di layar awal cukup sekali per hari (tanggal lokal HP). store: {getItem, setItem, removeItem}
+  var PASS = 'surnav_pass';
+  function dayKey(now) { var d = now || new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function passOk(store, now) { try { return store.getItem(PASS) === dayKey(now); } catch (e) { return false; } }
+  function grant(store, now) { try { store.setItem(PASS, dayKey(now)); } catch (e) { } }
+  function revoke(store) { try { store.removeItem(PASS); } catch (e) { } }
+
+  // penjaga selama dipakai: 'out' bila `need` pembacaan GPS berturut-turut (akurasi <= maxAcc) berada di luar kawasan.
+  // Pembacaan terlalu kasar dilewati (tidak menghitung, tidak mereset); satu pembacaan di dalam mereset hitungan.
+  function guard(opts) {
+    var o = opts || {}, need = o.need || 3, maxAcc = o.maxAcc || 100, out = 0;
+    return { feed: function (lat, lon, acc) {
+      if (acc > maxAcc) return 'skip';
+      if (check(lat, lon, o.polys).inside) { out = 0; return 'in'; }
+      return ++out >= need ? 'out' : 'maybe';
+    } };
+  }
+
+  AR.kawasan = { contains: contains, check: check, locate: locate, passOk: passOk, grant: grant, revoke: revoke, guard: guard, dayKey: dayKey };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -2915,9 +2933,9 @@ body.d3 #video,body.d3 #canvas,body.d3 #mini,body.d3 #card,body.d3 #scalebox,bod
 // Chrome gaya aplikasi peta lapangan: bilah judul, chip data, tombol kanan, bidik, skala, pil GPS, kartu koordinat. Hanya DOM.
 (function (root) {
   var AR = root.AR = root.AR || {};
-  function ic(d) { return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#f5b82e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; }
+  function ic(d) { return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; }
   var ICON = {
-    compass: ic('<circle cx="12" cy="12" r="9"/><path d="M12 5.5l3 6.5h-6z" fill="#f5b82e"/><path d="M9 12l3 6.5 3-6.5"/>'),
+    compass: ic('<circle cx="12" cy="12" r="9"/><path d="M12 5.5l3 6.5h-6z" fill="#ffffff"/><path d="M9 12l3 6.5 3-6.5"/>'),
     locate: ic('<path d="M3.5 11l17-7.5-7.5 17-2.2-7.3z"/>'),
     pin: ic('<path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><path d="M12 7.5v5M9.5 10h5"/>'),
     line: ic('<path d="M4 19l5-9 5 5 6-10"/><circle cx="4" cy="19" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="14" cy="15" r="1.6"/><circle cx="20" cy="5" r="1.6"/>'),
@@ -3477,6 +3495,7 @@ body.d3 #video,body.d3 #canvas,body.d3 #mini,body.d3 #card,body.d3 #scalebox,bod
 
   // ---- start / sensor
   function onGps(g) {
+    if (S.guard && !S.manual && S.guard.feed(g.lat, g.lon, g.acc) === 'out') lockOut();
     if (!S.gps) log('GPS pertama', g.lat.toFixed(6), g.lon.toFixed(6), '±' + g.acc.toFixed(0) + 'm');
     S.gps = g; setError('gps', '');
   }
@@ -3491,15 +3510,24 @@ body.d3 #video,body.d3 #canvas,body.d3 #mini,body.d3 #card,body.d3 #scalebox,bod
   function enter() {
     if (S.started) return;
     if (/[?&]nogate/.test(location.search)) { start(); return; }
+    if (AR.kawasan.passOk(localStorage)) { log('izin harian masih berlaku, pemeriksaan awal dilewati'); start(); picker.open(); return; }  // penjaga GPS tetap mengawasi
     el.go.disabled = true; gateMsg('Memeriksa lokasi Anda…');
     AR.kawasan.locate().then(function (r) {
       log('gerbang kawasan', r.inside ? 'DALAM' : 'LUAR', 'E', r.e.toFixed(0), 'N', r.n.toFixed(0), 'akurasi', Math.round(r.acc), 'm');
-      if (r.inside) { gateMsg('Anda berada didalam kawasan pertambangan Maruwai Coal.', 'ok'); setTimeout(function () { start(); picker.open(); }, 1500); return; }
+      if (r.inside) { AR.kawasan.grant(localStorage); gateMsg('Anda berada didalam kawasan pertambangan Maruwai Coal.', 'ok'); setTimeout(function () { start(); picker.open(); }, 1500); return; }
       gateMsg('Mohon maaf anda tidak berada didalam kawasan pertambangan Maruwai Coal.', 'no'); el.go.textContent = 'Periksa lagi'; el.go.disabled = false;
     }, function (e) { log('WARN gerbang kawasan gagal', e.message); gateMsg(e.message, 'no'); el.go.textContent = 'Coba lagi'; el.go.disabled = false; });
   }
+  // keluar kawasan saat dipakai: izin harian dicabut, kamera mati, layar awal kembali dengan pesan penolakan; "Periksa lagi" memuat ulang
+  function lockOut() {
+    if (S.locked) return; S.locked = true; AR.kawasan.revoke(localStorage); AR.sensors.stopCamera(el.video);
+    log('KELUAR kawasan: akses dicabut');
+    el.start.style.display = ''; gateMsg('Mohon maaf anda tidak berada didalam kawasan pertambangan Maruwai Coal.', 'no');
+    el.go.textContent = 'Periksa lagi'; el.go.disabled = false; el.go.onclick = function () { location.reload(); };
+  }
   function start() {
     if (S.started) return;
+    if (!/[?&]nogate/.test(location.search)) S.guard = AR.kawasan.guard();
     S.started = true; el.start.style.display = 'none';
     log('mulai', 'secure=' + root.isSecureContext);
     AR.sensors.startOrientation(onOri, function () {}).catch(function (e) { setError('ori', e.message); });
