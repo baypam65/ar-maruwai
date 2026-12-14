@@ -89,6 +89,12 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
 #survey .sbtns{display:flex;gap:8px;margin:6px 0;flex-wrap:wrap}
 #survey button{font-size:14px;padding:6px 12px;border-radius:6px;border:0;background:#e0e0e0;color:#000}
 #survey .srow button{padding:2px 9px}
+#c3d{position:fixed;inset:0;width:100%;height:100%;display:none;background:#0a0f14;touch-action:none;z-index:1}
+body.d3 #video,body.d3 #canvas,body.d3 #mini,body.d3 #card,body.d3 #scalebox,body.d3 #reticle,body.d3 #pickbtn,body.d3 #linebtn,body.d3 #fitbtn,body.d3 #followbtn,body.d3 #gpspill{display:none!important}
+#d3btn.on{border-color:var(--ac);background:rgba(245,184,46,.25)}
+#chip:not(.old){display:none}  /* keterangan data hanya muncul bila data lama (> 7 hari); tanggal ada di kartu koordinat */
+.t-3d{display:none}body.d3 .t-3d{display:inline}body.d3 .t-ar{display:none}
+#rail .d3-only{display:none}body.d3 #rail .d3-only{display:flex}#f3btn.on{border-color:var(--ac);background:rgba(245,184,46,.25)}
 
 </style></head><body><div id="app"></div>
 <script>window.AR_PWA=true;</script>
@@ -112,7 +118,7 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
   AR.config = {
     REPO: 'BayPam/MineSurvey2k27',
     AUTO_DRAPE_M: 10,  // selisih tengah |Z desain - DEM| (m) di atas ini -> desain otomatis ditempel ke DEM
-    VERSION: '1.0.13'
+    VERSION: '1.0.14'
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -2307,7 +2313,7 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
 // Koordinat Path2D dibuat relatif terhadap org (bulat 1 km) karena Skia memakai float32: UTM absolut ~1e7 hanya presisi ~1 m.
 (function (root) {
   var AR = root.AR = root.AR || {};
-  var M = AR.mapview, LABEL_K = 0.35, MAX_LABELS = 700, VERTEX_W = 10, KMAX = 60;  // label elevasi vertex muncul saat lebar layar <= VERTEX_W meter
+  var M = AR.mapview, LABEL_K = 0.35, MAX_LABELS = 700, VERTEX_SCALE_M = 10;  // label elevasi vertex muncul saat penunjuk jarak kiri bawah (niceScale 64 px) <= 10 m
 
   // world: AR.world; popup: elemen DOM; hooks: {followChanged(bool)}
   function create(canvas, popup, world, hooks) {
@@ -2411,7 +2417,7 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
         L.points.forEach(function (p) { var s = M.toScreen(v, p[0], p[1], S.W, S.H); if (s.x > -4 && s.y > -4 && s.x < S.W + 4 && s.y < S.H + 4) ctx.fillRect(s.x - 2.5, s.y - 2.5, 5, 5); });
       });
       S.nLabels = S.labels && v.k >= LABEL_K ? drawLabels(v) : 0;
-      S.nVz = v.k >= Math.min(KMAX, S.W / VERTEX_W) ? drawVertexZ(v) : 0;
+      S.nVz = M.niceScale(v.k, 64).m <= VERTEX_SCALE_M ? drawVertexZ(v) : 0;
       drawUser(v); placePopup(v);
       S.ms = performance.now() - t0;
     }
@@ -2586,6 +2592,202 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
 
 </script>
 <script>
+// Tampilan 3D (lihat saja): permukaan DEM + tekstur ortho + garis/titik desain & survey, orbit dengan sentuhan. WebGL1 tanpa pustaka.
+// Matematika kamera/mesh murni (bisa diuji); hanya create() menyentuh DOM/GL.
+(function (root) {
+  var AR = root.AR = root.AR || {};
+  var MAXV = 400, FOV = 50 * Math.PI / 180, PITCH_MIN = 0.09, PITCH_MAX = 1.5;
+
+  // ---- matematika (kolom-utama, seperti GL)
+  function mul(a, b) { var o = new Float32Array(16); for (var c = 0; c < 4; c++) for (var r = 0; r < 4; r++) { var s = 0; for (var k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; }
+  function persp(fovy, asp, n, f) { var t = 1 / Math.tan(fovy / 2), m = new Float32Array(16); m[0] = t / asp; m[5] = t; m[10] = (f + n) / (n - f); m[11] = -1; m[14] = 2 * f * n / (n - f); return m; }
+  function look(e, c) {  // atas = +Z
+    var f = [c[0] - e[0], c[1] - e[1], c[2] - e[2]], fl = Math.hypot(f[0], f[1], f[2]); f = f.map(function (v) { return v / fl; });
+    var s = [f[1], -f[0], 0], sl = Math.hypot(s[0], s[1]) || 1; s = s.map(function (v) { return v / sl; });
+    var u = [s[1] * f[2] - s[2] * f[1], s[2] * f[0] - s[0] * f[2], s[0] * f[1] - s[1] * f[0]];
+    var m = new Float32Array(16);
+    m[0] = s[0]; m[4] = s[1]; m[8] = s[2]; m[1] = u[0]; m[5] = u[1]; m[9] = u[2]; m[2] = -f[0]; m[6] = -f[1]; m[10] = -f[2];
+    m[12] = -(s[0] * e[0] + s[1] * e[1] + s[2] * e[2]); m[13] = -(u[0] * e[0] + u[1] * e[1] + u[2] * e[2]); m[14] = f[0] * e[0] + f[1] * e[1] + f[2] * e[2]; m[15] = 1;
+    return m;
+  }
+  // kamera orbit: yaw 0 = menghadap utara (mata di selatan target)
+  function eyeOf(cam) { var cp = Math.cos(cam.pitch); return [cam.tx + cam.dist * Math.sin(cam.yaw) * cp, cam.ty - cam.dist * Math.cos(cam.yaw) * cp, cam.tz + cam.dist * Math.sin(cam.pitch)]; }
+  function clampCam(cam, ext) { cam.pitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, cam.pitch)); cam.dist = Math.max(15, Math.min(ext * 6, cam.dist)); return cam; }
+  // geser target di bidang tanah: dx,dy piksel jari; px = piksel layar tinggi
+  function pan(cam, dx, dy, H) {
+    var s = 2 * cam.dist * Math.tan(FOV / 2) / H, cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+    cam.tx += -cy * dx * s + (-sy) * (-dy) * s; cam.ty += -sy * dx * s + cy * (-dy) * s; return cam;
+  }
+
+  // ---- mesh DEM: subsampel <= MAXV, koordinat relatif org; sel dengan nodata dilewati
+  function buildMesh(dem, maxIdx) {
+    var h = dem.hdr, g = dem.grid, step = Math.ceil(Math.max(h.w, h.h) / MAXV), cols = Math.floor((h.w - 1) / step) + 1, rows = Math.floor((h.h - 1) / step) + 1;
+    while (maxIdx && cols * rows > maxIdx) { step++; cols = Math.floor((h.w - 1) / step) + 1; rows = Math.floor((h.h - 1) / step) + 1; }
+    var z = new Float32Array(cols * rows), ok = new Uint8Array(cols * rows), lo = Infinity, hi = -Infinity, i, r, c;
+    for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) {
+      i = r * cols + c; var v = g[r * step * h.w + c * step];
+      if (v !== h.nodata) { ok[i] = 1; z[i] = v * h.scale; if (z[i] < lo) lo = z[i]; if (z[i] > hi) hi = z[i]; }
+    }
+    var org = { e: h.e0 + (h.w * h.px) / 2, n: h.n0 - (h.h * h.py) / 2, z: ok.length ? (lo + hi) / 2 : 0 };
+    var pos = new Float32Array(cols * rows * 3), nrm = new Float32Array(cols * rows * 3), sx = step * h.px, sy = step * h.py;
+    for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) {
+      i = r * cols + c; pos[i * 3] = h.e0 + (c * step + 0.5) * h.px - org.e; pos[i * 3 + 1] = h.n0 - (r * step + 0.5) * h.py - org.n; pos[i * 3 + 2] = z[i] - org.z;
+      var zc = z[i], zl = c > 0 && ok[i - 1] ? z[i - 1] : zc, zr = c < cols - 1 && ok[i + 1] ? z[i + 1] : zc, zu = r > 0 && ok[i - cols] ? z[i - cols] : zc, zd = r < rows - 1 && ok[i + cols] ? z[i + cols] : zc;
+      nrm[i * 3] = (zl - zr) / (2 * sx); nrm[i * 3 + 1] = (zd - zu) / (2 * sy); nrm[i * 3 + 2] = 1;  // baris 0 = utara -> +y = (zd - zu)
+    }
+    var idx = [];
+    for (r = 0; r < rows - 1; r++) for (c = 0; c < cols - 1; c++) {
+      i = r * cols + c; if (!(ok[i] && ok[i + 1] && ok[i + cols] && ok[i + cols + 1])) continue;
+      idx.push(i, i + cols, i + 1, i + 1, i + cols, i + cols + 1);
+    }
+    return { pos: pos, nrm: nrm, idx: idx, org: org, lo: lo - org.z, hi: hi - org.z, step: step, verts: cols * rows, tris: idx.length / 3, extent: Math.max(h.w * h.px, h.h * h.py) };
+  }
+
+  // lapisan (world.layers) -> segmen garis & titik relatif org (Z=0 dilewati: tak punya elevasi)
+  function buildLines(layers, org) {
+    return layers.map(function (L) {
+      var seg = [], pts = [], k, i, ln;
+      (L.lines || []).forEach(function (a) {
+        for (i = 0; i + 5 < a.length; i += 3) {
+          if (a[i + 2] === 0 || a[i + 5] === 0) continue;
+          seg.push(a[i] - org.e, a[i + 1] - org.n, a[i + 2] - org.z, a[i + 3] - org.e, a[i + 4] - org.n, a[i + 5] - org.z);
+        }
+      });
+      (L.points || []).forEach(function (q) { if (q[2] !== 0) pts.push(q[0] - org.e, q[1] - org.n, q[2] - org.z); });
+      return { color: L.color, seg: new Float32Array(seg), pts: new Float32Array(pts) };
+    }).filter(function (x) { return x.seg.length || x.pts.length; });
+  }
+
+  function rgb(css) {
+    var m = /^#([0-9a-f]{6})$/i.exec(css || ''); if (m) { var n = parseInt(m[1], 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
+    m = /(\d+)\D+(\d+)\D+(\d+)/.exec(css || ''); return m ? [m[1] / 255, m[2] / 255, m[3] / 255] : [1, 1, 1];
+  }
+
+  var VS = 'attribute vec3 p;attribute vec3 q;uniform mat4 m;uniform vec2 uo,us;varying vec2 uv;varying float h,sh;' +
+    'void main(){gl_Position=m*vec4(p,1.);gl_PointSize=7.;uv=uo+p.xy*us;h=p.z;sh=.55+.45*max(dot(normalize(q),normalize(vec3(-.5,-.4,.8))),0.);}';
+  var FS = 'precision mediump float;varying vec2 uv;varying float h,sh;uniform sampler2D t;uniform float hasT,mode;uniform vec3 col;uniform vec2 hr;' +
+    'void main(){if(mode>.5){gl_FragColor=vec4(col,1.);return;}float k=clamp((h-hr.x)/(hr.y-hr.x+.001),0.,1.);vec3 c=mix(vec3(.2,.4,.25),vec3(.92,.86,.7),k)*sh;' +
+    'if(hasT>.5&&uv.x>=0.&&uv.x<=1.&&uv.y>=0.&&uv.y<=1.)c=texture2D(t,uv).rgb;gl_FragColor=vec4(c,1.);}';
+
+  // create(canvas, world, hooks{log}) -> {show(on), state}
+  function create(canvas, world, hooks) {
+    var log = (hooks && hooks.log) || function () {}, gl = canvas.getContext('webgl', { antialias: true, alpha: false }), S = { shown: false, dirty: true, ok: !!gl, msg: '', mesh: null, ver: -1, dem: null, ortho: null, cam: { tx: 0, ty: 0, tz: 0, yaw: 0.4, pitch: 0.75, dist: 1000 } };
+    if (!gl) { log('WARN WebGL tidak tersedia, tampilan 3D mati'); return { show: function () {}, state: S }; }
+    var u32 = gl.getExtension('OES_element_index_uint'), prog, loc = {}, bufs = {}, tex = null, layers = [];
+    function shader(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+    prog = gl.createProgram(); gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+    ['m', 'uo', 'us', 't', 'hasT', 'mode', 'col', 'hr'].forEach(function (n) { loc[n] = gl.getUniformLocation(prog, n); });
+    loc.p = gl.getAttribLocation(prog, 'p'); loc.q = gl.getAttribLocation(prog, 'q');
+    function buf(type, data) { var b = gl.createBuffer(); gl.bindBuffer(type, b); gl.bufferData(type, data, gl.STATIC_DRAW); return b; }
+
+    function sync() {  // bangun ulang hanya yang berubah: DEM -> mesh+garis, ortho -> tekstur, versi data -> garis
+      var D = world.dem, o = world.ortho && world.ortho.bmp ? world.ortho : null;
+      if (D !== S.dem) {
+        S.dem = D; S.mesh = null; S.ver = -1;
+        if (D) {
+          var t0 = Date.now(), M = buildMesh(D, u32 ? 0 : 65535);
+          bufs.pos = buf(gl.ARRAY_BUFFER, M.pos); bufs.nrm = buf(gl.ARRAY_BUFFER, M.nrm); bufs.idx = buf(gl.ELEMENT_ARRAY_BUFFER, u32 ? new Uint32Array(M.idx) : new Uint16Array(M.idx)); S.mesh = M;
+          S.cam.tx = S.cam.ty = 0; S.cam.tz = 0; S.cam.dist = M.extent * 0.9; log('3D mesh', M.verts, 'titik', M.tris, 'segitiga, langkah', M.step, (Date.now() - t0) + ' ms');
+        }
+      }
+      if (o !== S.ortho) {
+        S.ortho = o; if (tex) { gl.deleteTexture(tex); tex = null; }
+        if (o) {
+          tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, o.bmp); } catch (e) { log('WARN tekstur ortho gagal', e.message); gl.deleteTexture(tex); tex = null; }
+        }
+      }
+      if (S.mesh && S.ver !== world.version) {
+        S.ver = world.version; layers.forEach(function (L) { if (L.sb) gl.deleteBuffer(L.sb); if (L.pb) gl.deleteBuffer(L.pb); });
+        layers = buildLines(world.layers(false), S.mesh.org).map(function (L) { L.c = rgb(L.color); L.sb = L.seg.length ? buf(gl.ARRAY_BUFFER, L.seg) : null; L.pb = L.pts.length ? buf(gl.ARRAY_BUFFER, L.pts) : null; return L; });
+        S.nSeg = layers.reduce(function (a, L) { return a + L.seg.length / 6; }, 0); S.dirty = true;
+      }
+    }
+
+    function draw() {
+      var dpr = Math.min(2, root.devicePixelRatio || 1), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      gl.viewport(0, 0, w, h); gl.clearColor(0.04, 0.06, 0.08, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      var M = S.mesh; if (!M) return;
+      var cam = clampCam(S.cam, M.extent), eye = eyeOf(cam), mat = mul(persp(FOV, w / h, Math.max(1, cam.dist * 0.02), cam.dist * 8 + M.extent), look(eye, [cam.tx, cam.ty, cam.tz]));
+      gl.useProgram(prog); gl.uniformMatrix4fv(loc.m, false, mat); gl.enable(gl.DEPTH_TEST);
+      var o = S.ortho; gl.uniform1f(loc.hasT, tex ? 1 : 0); gl.uniform2f(loc.hr, M.lo, M.hi); gl.uniform1i(loc.t, 0);
+      if (o) { gl.uniform2f(loc.uo, (M.org.e - o.e0) / (o.w * o.px), (o.n0 - M.org.n) / (o.h * o.py)); gl.uniform2f(loc.us, 1 / (o.w * o.px), -1 / (o.h * o.py)); }
+      gl.uniform1f(loc.mode, 0); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufs.pos); gl.enableVertexAttribArray(loc.p); gl.vertexAttribPointer(loc.p, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufs.nrm); gl.enableVertexAttribArray(loc.q); gl.vertexAttribPointer(loc.q, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufs.idx); gl.drawElements(gl.TRIANGLES, M.idx.length, u32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
+      gl.disable(gl.POLYGON_OFFSET_FILL); gl.uniform1f(loc.mode, 1); gl.disableVertexAttribArray(loc.q); gl.vertexAttrib3f(loc.q, 0, 0, 1);
+      layers.forEach(function (L) {
+        gl.uniform3fv(loc.col, L.c);
+        if (L.sb) { gl.bindBuffer(gl.ARRAY_BUFFER, L.sb); gl.vertexAttribPointer(loc.p, 3, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.LINES, 0, L.seg.length / 3); }
+        if (L.pb) { gl.bindBuffer(gl.ARRAY_BUFFER, L.pb); gl.vertexAttribPointer(loc.p, 3, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.POINTS, 0, L.pts.length / 3); }
+      });
+      if (S.user) {  // posisi pengguna: tiang cyan 60 m + titik di ujung (tanpa uji kedalaman supaya tak tertutup bukit)
+        var U = S.user, hd = (U.hdg || 0) * Math.PI / 180, z2 = U.z + 2, v = [U.x, U.y, U.z, U.x, U.y, U.z + 60]; if (!bufs.user) bufs.user = gl.createBuffer();
+        var tx = U.x + 25 * Math.sin(hd), ty = U.y + 25 * Math.cos(hd);  // panah arah hadap di tanah: batang + dua sayap
+        v.push(U.x, U.y, z2, tx, ty, z2);
+        [150, -150].forEach(function (a) { var r = hd + a * Math.PI / 180; v.push(tx, ty, z2, tx + 9 * Math.sin(r), ty + 9 * Math.cos(r), z2); });
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufs.user); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
+        gl.vertexAttribPointer(loc.p, 3, gl.FLOAT, false, 0, 0); gl.disable(gl.DEPTH_TEST); gl.uniform3f(loc.col, 0.1, 0.9, 1);
+        gl.drawArrays(gl.LINES, 0, 8); gl.drawArrays(gl.POINTS, 1, 1); gl.enable(gl.DEPTH_TEST);
+      }
+      gl.enableVertexAttribArray(loc.q); S.frames = (S.frames || 0) + 1;
+    }
+
+    function loop() { if (!S.shown) return; requestAnimationFrame(loop); sync(); if (S.dirty) { S.dirty = false; draw(); } }
+
+    // sentuhan: 1 jari putar, 2 jari zoom+geser, roda zoom, Shift+seret geser (PC)
+    var ptr = {};
+    function two() { var k = Object.keys(ptr); return k.length === 2 ? [ptr[k[0]], ptr[k[1]]] : null; }
+    canvas.addEventListener('pointerdown', function (e) { canvas.setPointerCapture(e.pointerId); ptr[e.pointerId] = { x: e.clientX, y: e.clientY }; });
+    canvas.addEventListener('pointerup', function (e) { delete ptr[e.pointerId]; });
+    canvas.addEventListener('pointercancel', function (e) { delete ptr[e.pointerId]; });
+    canvas.addEventListener('pointermove', function (e) {
+      var p = ptr[e.pointerId]; if (!p) return; var pr = two(), cam = S.cam, ext = S.mesh ? S.mesh.extent : 1000, H = canvas.clientHeight;
+      if (pr) {
+        var d0 = Math.hypot(pr[0].x - pr[1].x, pr[0].y - pr[1].y), m0x = (pr[0].x + pr[1].x) / 2, m0y = (pr[0].y + pr[1].y) / 2;
+        p.x = e.clientX; p.y = e.clientY;
+        var d1 = Math.hypot(pr[0].x - pr[1].x, pr[0].y - pr[1].y), m1x = (pr[0].x + pr[1].x) / 2, m1y = (pr[0].y + pr[1].y) / 2;
+        if (d0 > 0 && d1 > 0) cam.dist *= d0 / d1; pan(cam, m1x - m0x, m1y - m0y, H);
+      } else if (e.shiftKey || e.buttons === 2) { pan(cam, e.clientX - p.x, e.clientY - p.y, H); p.x = e.clientX; p.y = e.clientY; }
+      else { cam.yaw -= (e.clientX - p.x) * 0.006; cam.pitch += (e.clientY - p.y) * 0.006; p.x = e.clientX; p.y = e.clientY; }
+      if (world.groundAt && S.mesh) { var g = world.groundAt(S.mesh.org.e + cam.tx, S.mesh.org.n + cam.ty); if (g !== null && g !== undefined) cam.tz = g - S.mesh.org.z; }
+      clampCam(cam, ext); S.dirty = true;
+    });
+    canvas.addEventListener('wheel', function (e) { e.preventDefault(); S.cam.dist *= Math.exp(e.deltaY * 0.001); clampCam(S.cam, S.mesh ? S.mesh.extent : 1000); S.dirty = true; }, { passive: false });
+    canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+    return {
+      state: S,
+      show: function (on) { S.shown = on; canvas.style.display = on ? 'block' : 'none'; if (on) { sync(); S.dirty = true; requestAnimationFrame(loop); } },
+      // posisi pengguna (UTM) atau null; tinggi dari DEM. Dipanggil tiap frame: hanya menandai kotor bila bergeser > 0,5 m
+      setUser: function (e, n, hdg) {
+        var M = S.mesh, g = M && e != null ? world.groundAt(e, n) : null;
+        if (g === null || g === undefined) { if (S.user) { S.user = null; S.dirty = true; } return false; }
+        var u = { x: e - M.org.e, y: n - M.org.n, z: g - M.org.z, hdg: hdg || 0 }, o = S.user;
+        if (!o || Math.hypot(u.x - o.x, u.y - o.y) > 0.5 || Math.abs(((u.hdg - o.hdg + 540) % 360) - 180) > 2) S.dirty = true; S.user = u; return true;
+      },
+      // kamera ke posisi pengguna (bila di dalam DEM): target di tanah, jarak dist m
+      // ikuti: target ke posisi pengguna, kamera menghadap searah HP (halus); jarak dan kemiringan tetap bebas diatur
+      follow: function () {
+        var U = S.user, c = S.cam; if (!U) return; var t = -U.hdg * Math.PI / 180, d = ((t - c.yaw + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+        c.yaw += d * 0.15; c.tx += (U.x - c.tx) * 0.3; c.ty += (U.y - c.ty) * 0.3; c.tz = U.z; S.dirty = true;
+      },
+      centerOnUser: function (dist) {
+        if (!S.user) return false; var c = S.cam; c.tx = S.user.x; c.ty = S.user.y; c.tz = S.user.z; c.dist = dist; c.pitch = 0.7; S.dirty = true; return true;
+      },
+      set: function (v) { for (var k in v) S.cam[k] = v[k]; S.dirty = true; }  // uji
+    };
+  }
+
+  AR.view3d = { create: create, buildMesh: buildMesh, buildLines: buildLines, eyeOf: eyeOf, pan: pan, clampCam: clampCam, mul: mul, persp: persp, look: look };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 // Chrome gaya aplikasi peta lapangan: bilah judul, chip data, tombol kanan, bidik, skala, pil GPS, kartu koordinat. Hanya DOM.
 (function (root) {
   var AR = root.AR = root.AR || {};
@@ -2595,18 +2797,21 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
     locate: ic('<path d="M3.5 11l17-7.5-7.5 17-2.2-7.3z"/>'),
     pin: ic('<path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><path d="M12 7.5v5M9.5 10h5"/>'),
     line: ic('<path d="M4 19l5-9 5 5 6-10"/><circle cx="4" cy="19" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="14" cy="15" r="1.6"/><circle cx="20" cy="5" r="1.6"/>'),
+    cube: ic('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>'),
     layers: ic('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 16.5l9 5 9-5"/>'),
     ar: ic('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>'),
     map: ic('<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>')
   };
   var HTML = '' +
-    '<div id="titlebar"><span class="ttl"><span class="t-map">Surnav Peta · Maruwai Coal</span><span class="t-ar">Surnav AR · Maruwai Coal</span></span>' +
+    '<div id="titlebar"><span class="ttl"><span class="t-map">Surnav Peta · Maruwai Coal</span><span class="t-ar">Surnav AR · Maruwai Coal</span><span class="t-3d">Surnav 3D · Maruwai Coal</span></span>' +
     '<button id="viewbtn" class="rb" aria-label="Ganti tampilan AR / Peta"><span class="i-ar">' + ICON.ar + '</span><span class="i-map">' + ICON.map + '</span></button></div>' +
     '<button id="chip" aria-label="Ringkasan data (ketuk untuk telemetri)"></button>' +
     '<div id="rail"><button id="fitbtn" class="rb map-only" aria-label="Utara di atas, tampilkan semua">' + ICON.compass + '</button>' +
+    '<button id="f3btn" class="rb d3-only" aria-label="Ikuti posisi dan arah saya di 3D">' + ICON.locate + '</button>' +
     '<button id="followbtn" class="rb map-only" aria-label="Lokasi saya">' + ICON.locate + '</button>' +
     '<button id="pickbtn" class="rb" aria-label="Ambil titik di koordinat bidik">' + ICON.pin + '</button>' +
     '<button id="linebtn" class="rb" aria-label="Mulai / selesai line dari titik yang diambil">' + ICON.line + '</button>' +
+    '<button id="d3btn" class="rb" aria-label="Tampilan 3D">' + ICON.cube + '</button>' +
     '<button id="layersbtn" class="rb" aria-label="Pengaturan dan data">' + ICON.layers + '</button></div><div id="toast"></div>' +
     '<svg id="reticle" viewBox="0 0 44 44" width="44" height="44"><g stroke-linecap="round"><path d="M22 3v14M22 27v14M3 22h14M27 22h14" stroke="#000" stroke-opacity=".7" stroke-width="3.6"/>' +
     '<path d="M22 3v14M22 27v14M3 22h14M27 22h14" stroke="#fff" stroke-width="1.5"/></g></svg>' +
@@ -2614,7 +2819,7 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
     '<div id="gpspill" class="wait"><i></i><span></span></div>' +
     '<div id="card"><div class="cl"><div id="c-head"></div>' +
     '<div id="c-line" class="mono"></div><div id="c-foot"></div></div></div>';
-  var IDS = ['titlebar', 'chip', 'rail', 'fitbtn', 'followbtn', 'pickbtn', 'linebtn', 'toast', 'layersbtn', 'viewbtn', 'reticle', 'scalebox', 'scale-l', 'scale-b', 'gpspill', 'card', 'c-head', 'c-line', 'c-foot'];
+  var IDS = ['titlebar', 'chip', 'rail', 'fitbtn', 'followbtn', 'f3btn', 'pickbtn', 'linebtn', 'd3btn', 'toast', 'layersbtn', 'viewbtn', 'reticle', 'scalebox', 'scale-l', 'scale-b', 'gpspill', 'card', 'c-head', 'c-line', 'c-foot'];
 
   // el: referensi dari AR.ui; blokIdx(): indeks AR.blokstrip atau null selagi belum dimuat
   function create(el, world, blokIdx) {
@@ -2665,7 +2870,7 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
 (function (root) {
   var AR = root.AR = root.AR || {};
   var HTML = '' +
-    '<video id="video" playsinline muted autoplay></video><canvas id="canvas"></canvas><canvas id="map"></canvas>' +
+    '<video id="video" playsinline muted autoplay></video><canvas id="canvas"></canvas><canvas id="map"></canvas><canvas id="c3d"></canvas>' +
     '<div id="banner"></div><div id="hud"></div><canvas id="mini"></canvas>' +
     AR.maphud.HTML +
     '<div id="popup"></div><div id="hint">Belum ada desain — ketuk ikon lapisan di kanan untuk memuat data</div>' +
@@ -2682,7 +2887,7 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
 
   function build(root_) {
     root_.innerHTML = HTML;
-    var ids = AR.maphud.IDS.concat(['video', 'canvas', 'map', 'mini', 'popup', 'hint', 'data', 'survey', 'hud', 'banner', 'panel', 'toggle', 'saver', 'radius', 'radius-v',
+    var ids = AR.maphud.IDS.concat(['video', 'canvas', 'map', 'c3d', 'mini', 'popup', 'hint', 'data', 'survey', 'hud', 'banner', 'panel', 'toggle', 'saver', 'radius', 'radius-v',
       'rl', 'rl-note', 'body', 'man', 'man-e', 'man-n', 'start', 'msg', 'go']);
     var el = {};
     ids.forEach(function (id) { el[id] = document.getElementById(id); });
@@ -2842,7 +3047,7 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
 (function (root) {
   var AR = root.AR = root.AR || {};
   var G = AR.geo, log = AR.log;
-  var el, ctx, mini, map, world, loader, panel, sync, maphud, survey, surveyUi, toastT, blokIdx = null, px = 1, cache = { v: -1, layers: [], bounds: null };
+  var el, ctx, mini, map, world, loader, panel, sync, maphud, survey, surveyUi, toastT, v3, blokIdx = null, px = 1, cache = { v: -1, layers: [], bounds: null };
   var S = {
     gps: null, ori: null, started: false, errors: {}, zGround: null, bodyCm: 170, view: 'ar', saver: false,
     manual: false, manE: 0, manN: 0, rlInput: null,
@@ -2929,10 +3134,10 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
     el.hint.style.display = world.designs.length ? 'none' : 'block';
   }
   function setView(v) {
-    S.view = v; document.body.classList.toggle('map', v === 'map');
-    map.show(v === 'map'); log('tampilan', v);
+    S.view = v; document.body.classList.toggle('map', v === 'map'); document.body.classList.toggle('d3', v === 'd3');
+    map.show(v === 'map'); v3.show(v === 'd3'); el.d3btn.classList.toggle('on', v === 'd3'); log('tampilan', v);
     if (!S.started) return;  // kamera dinyalakan oleh tombol Mulai
-    if (v === 'map') AR.sensors.stopCamera(el.video);  // peta tidak butuh kamera: hemat baterai
+    if (v !== 'ar') AR.sensors.stopCamera(el.video);  // peta dan 3D tidak butuh kamera: hemat baterai
     else AR.sensors.startCamera(el.video).catch(function (e) { setError('cam', 'Kamera: ' + e.message); });
   }
 
@@ -2962,7 +3167,10 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
     if (S.view === 'map') {
       map.setUser(cam ? { e: cam.e, n: cam.n, acc: S.manual || !S.gps ? 0 : S.gps.acc, heading: hp.heading } : null);
       map.frame();
-    } else {
+    } else if (S.view === 'd3') {
+      if (cam) v3.setUser(cam.e, cam.n, hp.heading); else v3.setUser(null);
+      if (S.follow3) v3.follow();
+    } else if (S.view === 'ar') {
       if (cam) S.telem = AR.render.draw(ctx, D.layers, { e: cam.e, n: cam.n, z: rl.v }, basis, { radius: S.radius, labelRadius: 400, labels: S.labels, vfov: S.vfov, px: px, pre: polyPre });
       else { ctx.clearRect(0, 0, el.canvas.width, el.canvas.height); S.telem = { segmentsDrawn: 0, labelsDrawn: 0, ms: 0 }; }
       var hfov = 2 * Math.atan(Math.tan(S.vfov * Math.PI / 360) * el.canvas.width / el.canvas.height) * 180 / Math.PI;
@@ -3022,6 +3230,13 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
     el.toggle.onclick = function () { el.panel.classList.toggle('closed'); };
     el.viewbtn.onclick = function () { setView(S.view === 'map' ? 'ar' : 'map'); };
     el.layersbtn.onclick = function () { el.panel.classList.toggle('closed'); };
+    el.d3btn.onclick = function () {
+      if (S.view === 'd3') { setView('map'); return; }
+      if (!world.dem) { toast('3D butuh data DEM'); return; }
+      setView('d3'); var c = camPos(); if (c) v3.setUser(c.e, c.n);  // setView sudah membangun mesh
+      if (!(c && v3.centerOnUser(500))) toast('Posisi Anda di luar area DEM');
+    };
+    el.f3btn.onclick = function () { S.follow3 = !S.follow3; el.f3btn.classList.toggle('on', S.follow3); toast(S.follow3 ? 'Ikuti posisi & arah: aktif' : 'Ikuti: mati'); };
     el.pickbtn.onclick = pickPoint;
     el.linebtn.onclick = toggleLine;
     el.chip.onclick = function () { el.hud.classList.toggle('on'); };
@@ -3057,6 +3272,7 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
     var hooks = { progress: function (t) { panel.progress(t); if (sync) sync.noteProgress(t); }, error: function (t) { panel.error(t); setError('data', t); }, warn: function (t) { panel.warn(t); } };
     loader = AR.loader.create(world, hooks);
     panel = AR.datapanel.create(el.data, world, loader);
+    v3 = AR.view3d.create(el.c3d, world, { log: log });
     survey = AR.survey.create(function () {
       world.setSurvey(AR.survey.layers(survey.state)); el.linebtn.classList.toggle('on', !!survey.state.open); surveyUi.render();
       AR.store.putKV('survey', survey.state).catch(function (e) { log('WARN titik tak tersimpan', e && e.message); });
@@ -3074,7 +3290,7 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
       log('ERROR', 'bukan secure context');
     }
     AR.debug = {
-      state: S, world: world, map: map, sync: sync, survey: function () { return survey; },
+      state: S, world: world, map: map, sync: sync, survey: function () { return survey; }, v3: function () { return v3; },
       setView: function (v) { setSim(true); if (v.heading != null) S.simHeading = v.heading; if (v.pitch != null) S.simPitch = v.pitch; },
       setManualPos: function (e, n, rl) {
         S.manual = true; S.manE = e; S.manN = n; if (rl != null) S.rlInput = rl;
