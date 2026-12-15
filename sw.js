@@ -1,9 +1,10 @@
-// Service worker Surnav. Placeholder ar-tambang-1.0.15-f3babd9e diisi build.py (versi + hash isi) agar tiap build menghasilkan sw.js berbeda.
-var CACHE = 'ar-tambang-1.0.15-f3babd9e';
+// Service worker Surnav. Placeholder ar-tambang-1.0.17-844c6fc1 diisi build.py (versi + hash isi) agar tiap build menghasilkan sw.js berbeda.
+var CACHE = 'ar-tambang-1.0.17-844c6fc1';
 var PRECACHE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+var PDF = ['pdfjs.js', 'pdfjs.worker.js'];  // pembaca PDF: bila gagal diunduh, aplikasi tetap terpasang
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(PRECACHE); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(PRECACHE).then(function () { return c.addAll(PDF).catch(function () { }); }); }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
