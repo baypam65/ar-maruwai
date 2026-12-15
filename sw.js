@@ -1,5 +1,5 @@
-// Service worker Surnav. Placeholder ar-tambang-1.0.19-c8a15c16 diisi build.py (versi + hash isi) agar tiap build menghasilkan sw.js berbeda.
-var CACHE = 'ar-tambang-1.0.19-c8a15c16';
+// Service worker Surnav. Placeholder ar-tambang-1.0.22-022569d8 diisi build.py (versi + hash isi) agar tiap build menghasilkan sw.js berbeda.
+var CACHE = 'ar-tambang-1.0.22-022569d8';
 var PRECACHE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 var PDF = ['pdfjs.js', 'pdfjs.worker.js'];  // pembaca PDF: bila gagal diunduh, aplikasi tetap terpasang
 var WAIT_MS = 3000;

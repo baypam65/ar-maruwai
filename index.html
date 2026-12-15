@@ -82,7 +82,7 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
 #toast{position:fixed;left:50%;bottom:190px;transform:translateX(-50%);z-index:6;background:rgba(0,0,0,.8);color:#fff;padding:8px 14px;border-radius:14px;font-size:15px;pointer-events:none;opacity:0;transition:opacity .2s}
 #toast.on{opacity:1}
 #linebtn.on{border-color:#ff4081;background:rgba(255,64,129,.28)}
-@media (max-height:770px){#rail{flex-direction:column;flex-wrap:wrap;max-height:calc(100vh - 248px);align-content:flex-end}}  /* HP miring: tombol dua kolom */
+@media (max-height:880px){#rail{flex-direction:column;flex-wrap:wrap;max-height:calc(100vh - 248px);align-content:flex-end}}  /* HP miring: tombol dua kolom */
 #survey h4{margin:10px 0 4px;font-size:14px}
 #survey .srow{display:flex;gap:8px;align-items:center;font:13px ui-monospace,Menlo,monospace;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.08)}
 #survey .srow span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -121,6 +121,20 @@ body.d3 #video,body.d3 #canvas,body.d3 #mini,body.d3 #card,body.d3 #scalebox,bod
 #ruler .rl-c{display:block;width:100%;height:150px;margin-top:6px;border-top:1px solid rgba(255,255,255,.15)}
 #rulerbtn.on{border-color:var(--ac);background:rgba(63,110,180,.6)}
 
+/* daftar lokasi (kartu sama dengan pemilih desain) */
+#places{position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(6,9,13,.9);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#places .pk{width:100%;max-width:440px;max-height:100%;display:flex;flex-direction:column;background:var(--pn);border:1px solid var(--bd);border-radius:16px;padding:16px;color:#fff}
+#places h2{margin:0;font-size:19px}#places .pk-sub{font-size:13px;opacity:.7;margin:4px 0 8px}
+#places .pk-body{overflow-y:auto;flex:1;min-height:80px}#places h4{margin:12px 0 4px;font-size:13px;color:#aeb3bc;font-weight:600}
+#places.on{display:flex}#places .pk-ok{margin-top:12px;font-size:17px;padding:12px;border:0;border-radius:8px;background:#00bcd4;color:#000;font-weight:bold}#places .pk-none{padding:16px 4px;opacity:.7;font-size:14px}
+#places .pl-row{display:flex;align-items:center;gap:10px;width:100%;padding:9px 4px;border:0;border-bottom:1px solid rgba(255,255,255,.08);background:none;color:#fff;font-size:14px;text-align:left}
+#places .pl-row i{width:30px;height:30px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center}#places .pl-row span{flex:1;overflow-wrap:anywhere}#places .pl-row small{display:block;color:#aeb3bc}#places .pl-row b{font-size:13px;text-align:right}
+
+/* pratinjau foto lapangan */
+#photo{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px;box-sizing:border-box;background:rgba(6,9,13,.96)}#photo.on{display:flex}
+#photo img{max-width:100%;min-height:0;flex:0 1 auto;object-fit:contain;border-radius:8px}#photo .ph-b{display:flex;gap:10px;flex:none}
+#photo button{border:0;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:700;background:#2a5aa0;color:#fff}#photo .ph-x{background:rgba(255,255,255,.15)}
+
 /* klinometer: di bawah layar, hanya di tampilan AR */
 #clino{position:fixed;left:8px;right:68px;bottom:8px;z-index:7;display:none;box-sizing:border-box;padding:8px 10px;border-radius:14px;background:rgba(10,12,16,.92);color:#fff;font-size:12px}
 #clino.on{display:block}body.clino #card,body.clino #gpspill,body.clino #mini{display:none}
@@ -142,7 +156,7 @@ body.d3 #video,body.d3 #canvas,body.d3 #mini,body.d3 #card,body.d3 #scalebox,bod
 
 /* tombol + : ikon kanan baru muncul setelah ditekan (Peta, 3D, AR) */
 #rail:not(.open) .rb:not(#fab){display:none!important}
-@media (max-height:770px){#rail{flex-direction:column-reverse;flex-wrap:wrap-reverse;align-content:flex-start}#fab{order:-1}}  /* HP miring: tombol + tetap di pojok */
+@media (max-height:880px){#rail{flex-direction:column-reverse;flex-wrap:wrap-reverse;align-content:flex-start}#fab{order:-1}}  /* HP miring: tombol + tetap di pojok */
 #fab svg{transition:transform .2s}#rail.open #fab svg{transform:rotate(45deg)}#rail.open #fab{border-color:var(--ac)}
 #stake{position:fixed;top:68px;left:10px;right:10px;z-index:6;display:none;align-items:center;gap:10px;box-sizing:border-box;padding:8px 40px 8px 10px;border-radius:14px;background:rgba(10,12,16,.9);border:1px solid #ff40ff;color:#fff}
 #stake.on{display:flex}#stake svg{flex:none}.sk-m{flex:1;min-width:0}.sk-n{font-size:11px;color:#c8ccd4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -174,7 +188,7 @@ body.staking #chip,body.staking #banner{display:none!important}
   AR.config = {
     REPO: 'BayPam/MineSurvey2k27',
     AUTO_DRAPE_M: 10,  // selisih tengah |Z desain - DEM| (m) di atas ini -> desain otomatis ditempel ke DEM
-    VERSION: '1.0.19'
+    VERSION: '1.0.22'
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -1300,6 +1314,11 @@ body.staking #chip,body.staking #banner{display:none!important}
     // p: {id, name, bmp, w, h, aff, visible}; nama sama menggantikan
     W.addPdf = function (p) { W.pdfs = W.pdfs.filter(function (x) { return x.name !== p.name; }).concat(p); fire('pdf'); };
     W.removePdf = function (id) { W.pdfs = W.pdfs.filter(function (p) { return p.id !== id; }); fire('pdf'); };
+    // penanda lokasi: satu berkas CSV = satu set {id, name, source, visible, items}
+    W.places = [];
+    W.addPlaces = function (s) { W.places = W.places.filter(function (x) { return x.id !== s.id; }).concat(s); fire('places'); };
+    W.removePlaces = function (id) { W.places = W.places.filter(function (x) { return x.id !== id; }); fire('places'); };
+    W.placeItems = function () { return W.places.filter(function (s) { return s.visible; }).reduce(function (a, s) { return a.concat(s.items); }, []); };
     W.setSurvey = function (ls) { W.surveyLayers = ls; fire('survey'); };
 
     // lapisan terlihat: draped untuk AR, raw untuk peta 2D
@@ -1560,7 +1579,7 @@ body.staking #chip,body.staking #banner{display:none!important}
       show: function (t, r, ground, heading, acc) {
         var here = r.dist != null && r.dist < 1;
         box.classList.add('on'); arrow.style.visibility = r.dist == null || here ? 'hidden' : ''; if (r.dist != null) arrow.style.transform = 'rotate(' + (r.brg - heading).toFixed(0) + 'deg)';
-        q('.sk-n').textContent = 'Stakeout · ' + t.name + (acc ? ' · GPS ±' + Math.round(acc) + ' m' : '');
+        q('.sk-c').style.display = t.place ? 'none' : ''; q('.sk-n').textContent = (t.place ? 'Menuju · ' : 'Stakeout · ') + t.name + (acc ? ' · GPS ±' + Math.round(acc) + ' m' : '');
         q('.sk-d').textContent = r.dist == null ? 'Menunggu posisi' : here ? 'Di titik' : f(r.dist) + ' ke ' + r.wind + ' (' + r.brg.toFixed(0) + '°)';
         q('.sk-o').textContent = r.dist == null ? '' : (r.dN >= 0 ? 'Utara ' : 'Selatan ') + f(r.dN) + ' · ' + (r.dE >= 0 ? 'Timur ' : 'Barat ') + f(r.dE);
         var c = q('.sk-c'), flat = r.cf != null && Math.abs(r.cf) < 0.05;
@@ -1571,7 +1590,7 @@ body.staking #chip,body.staking #banner{display:none!important}
     };
   }
 
-  AR.stake = { hit: hit, elev: elev, info: info, dblTap: dblTap, panel: panel };
+  AR.stake = { WIND: WIND, hit: hit, elev: elev, info: info, dblTap: dblTap, panel: panel };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -2072,12 +2091,12 @@ body.staking #chip,body.staking #banner{display:none!important}
     // berkas dari manajer file: jenis dikenali dari isi, lalu nama (Android sering menghilangkan ekstensi)
     L.addFiles = function (files) {
       return Promise.all(files.map(function (f) {
-        return f.slice(0, 64).text().then(function (t) { return { f: f, kind: t.slice(0, 5) === '%PDF-' ? 'pdf' : /\.dxf$/i.test(f.name) || /^\s*(0\s+SECTION|999\s)/.test(t) ? 'dxf' : '' }; });
+        return f.slice(0, 64).text().then(function (t) { return { f: f, kind: t.slice(0, 5) === '%PDF-' ? 'pdf' : /\.csv$/i.test(f.name) || /^\uFEFF?"?nama"?\s*[;,\t]/i.test(t) ? 'csv' : /\.dxf$/i.test(f.name) || /^\s*(0\s+SECTION|999\s)/.test(t) ? 'dxf' : '' }; });
       })).then(function (xs) {
         var of = function (k) { return xs.filter(function (x) { return x.kind === k; }).map(function (x) { return x.f; }); }, dxf = of('dxf'), bad = of('');
         if (dxf.length) L.addDxf(dxf);
-        of('pdf').forEach(L.addPdf);
-        return chain.then(function () { if (bad.length) hooks.error('Dilewati, bukan DXF atau PDF: ' + bad.map(function (f) { return f.name; }).join(', ')); });
+        of('pdf').forEach(L.addPdf); of('csv').forEach(function (f) { L.addPlaces(f); });
+        return chain.then(function () { if (bad.length) hooks.error('Dilewati, bukan DXF, PDF, atau CSV: ' + bad.map(function (f) { return f.name; }).join(', ')); });
       }, function (e) { hooks.error('Berkas tidak bisa dibaca: ' + (e && e.message)); });
     };
     function savePdfs() { return persist('pdf', AR.store.putKV('pdfs', world.pdfs.map(function (p) { return { id: p.id, name: p.name, blob: p.blob, w: p.w, h: p.h, aff: p.aff, visible: p.visible }; }))); }
@@ -2093,6 +2112,21 @@ body.staking #chip,body.staking #banner{display:none!important}
         });
       });
     };
+    function savePlaces() { return persist('lokasi', AR.store.putKV('places', world.places)); }
+    // opts (sinkron): {id}; dari HP: nama berkas sama = diganti
+    L.addPlaces = function (file, opts) {
+      return job('Lokasi', function () {
+        return file.text().then(function (txt) {
+          var r = AR.places.parse(txt), id = opts && opts.id || 'hp:' + file.name, old = world.places.filter(function (s) { return s.id === id; })[0];
+          if (!r.items.length) throw new Error(file.name + ' tidak berisi lokasi yang sah' + (r.bad.length ? ' (' + r.bad.slice(0, 3).join('; ') + ')' : ''));
+          if (r.bad.length) hooks.warn(file.name + ': ' + r.bad.length + ' baris dilewati (' + r.bad.slice(0, 3).join('; ') + ')');
+          world.addPlaces({ id: id, name: file.name, source: opts && opts.id ? 'hf' : 'hp', visible: old ? old.visible : true, items: r.items });
+          log('muat lokasi', file.name, r.items.length, 'titik, dilewati', r.bad.length); return savePlaces();
+        });
+      });
+    };
+    L.removePlaces = function (id) { world.removePlaces(id); return savePlaces(); };
+    L.setPlacesVisible = function (id, v) { world.places.forEach(function (s) { if (s.id === id) s.visible = v; }); world.touch('places'); return savePlaces(); };
     L.removePdf = function (id) { world.removePdf(id); return savePdfs(); };
     L.setPdfVisible = function (id, v) { world.pdfs.forEach(function (p) { if (p.id === id) p.visible = v; }); world.touch('pdf'); return savePdfs(); };
 
@@ -2186,6 +2220,8 @@ body.staking #chip,body.staking #banner{display:none!important}
           return createImageBitmap(o.blob).then(function (bmp) { o.bmp = bmp; world.setOrtho(o); log('pulih Ortho', o.name, o.w + 'x' + o.h, kb(o.blob.size)); });
         }).then(function () { return AR.store.getKV('pdfs'); }).then(function (ps) {
           return Promise.all((ps || []).map(function (p) { return createImageBitmap(p.blob).then(function (bmp) { p.bmp = bmp; world.addPdf(p); log('pulih PDF', p.name); }); }));
+        }).then(function () { return AR.store.getKV('places'); }).then(function (ss) {
+          (ss || []).forEach(function (s) { world.addPlaces(s); log('pulih lokasi', s.name, s.items.length); });
         }).then(function () { return AR.store.allDesigns(); }).then(function (ds) {
           ds.forEach(function (d) { world.addDesign(d); log('pulih DXF', d.name, 'garis', d.raw.lines.length); });
           log('pemulihan selesai', Math.round(performance.now() - t0) + ' ms');
@@ -2347,10 +2383,11 @@ body.staking #chip,body.staking #banner{display:none!important}
   function ext(name) { var m = /\.([^.]+)$/.exec(name || ''); return m ? m[1].toLowerCase() : ''; }
   // dikelompokkan menurut NAMA (folder tidak dipercaya): .dxf -> desain; .tif/.tiff berisi "dem" -> DEM; .tif/.tiff lain -> ortho
   function classify(files) {
-    var out = { ortho: [], dem: [], designs: [] };
+    var out = { ortho: [], dem: [], designs: [], places: [] };
     (files || []).forEach(function (f) {
       var e = ext(f.name);
       if (e === 'dxf') out.designs.push(f);
+      else if (e === 'csv' && /(^|\/)lokasi\//i.test(f.path || f.id || '')) out.places.push(f);
       else if (e === 'tif' || e === 'tiff') (/dem/i.test(f.name) ? out.dem : out.ortho).push(f);
     });
     return out;
@@ -2380,7 +2417,9 @@ body.staking #chip,body.staking #banner{display:none!important}
   // -> {ortho: berkas|null, dem: berkas|null, add: [berkas DXF], remove: ['hf:id'], keep: n}
   function diff(files, rec, have) {
     var c = classify(files); c.designs = uniqByName(c.designs); var o = newest(c.ortho), d = newest(c.dem), r = rec || {}, h = have || {}, hd = h.designs || {}, rd = r.designs || {};
-    var plan = { ortho: null, dem: null, add: [], remove: [], keep: 0 }, ids = {};
+    var plan = { ortho: null, dem: null, add: [], remove: [], keep: 0, places: [], dropPlaces: [] }, ids = {}, rp = r.places || {}, hp = h.places || {};
+    c.places.forEach(function (f) { var id = 'hf:' + f.id; ids[id] = true; if (rp[f.id] !== f.modifiedTime || !hp[id]) plan.places.push(f); });
+    Object.keys(hp).forEach(function (id) { if (!ids[id]) plan.dropPlaces.push(id); });
     if (o && !(same(r.ortho, o) && h.ortho)) plan.ortho = o;
     if (d && !(same(r.dem, d) && h.dem)) plan.dem = d;
     c.designs.forEach(function (f) {
@@ -2400,7 +2439,8 @@ body.staking #chip,body.staking #banner{display:none!important}
     function putRec(r) { return AR.store.putKV('sync', r).catch(function (e) { log('WARN catatan sinkron tak tersimpan', e.message); }); }
     function have() {
       var hd = {}; world.designs.forEach(function (d) { if (d.source !== 'hp') hd[d.id] = true; });  // semua desain jarak jauh, termasuk sisa 'drive' lama; 'hp' tak pernah disentuh
-      return { ortho: !!world.ortho, dem: !!world.dem, designs: hd };
+      var pl = {}; world.places.forEach(function (s) { if (s.source !== 'hp') pl[s.id] = true; });
+      return { ortho: !!world.ortho, dem: !!world.dem, designs: hd, places: pl };
     }
 
     function doRun() {
@@ -2427,6 +2467,12 @@ body.staking #chip,body.staking #banner{display:none!important}
                 .then(function (ok) { if (ok) { rec.designs[f.id] = f.modifiedTime; return putRec(rec).then(function () { return true; }); } return false; });
             }, true);
           });
+          plan.places.forEach(function (f) {
+            step(f.name, function () {
+              return loader.addPlaces(AR.hub.remoteFile(f), { id: 'hf:' + f.id }).then(function (ok) { if (!ok) return false; rec.places = rec.places || {}; rec.places[f.id] = f.modifiedTime; return putRec(rec).then(function () { return true; }); });
+            });
+          });
+          plan.dropPlaces.forEach(function (id) { loader.removePlaces(id); log('sinkron hapus lokasi', id); });
           [['dem', 'loadDem'], ['ortho', 'loadOrtho']].forEach(function (k) {
             var f = plan[k[0]]; if (!f) return;
             step(f.name, function () {
@@ -3194,6 +3240,7 @@ body.staking #chip,body.staking #banner{display:none!important}
       });
       S.nLabels = S.labels && v.k >= LABEL_K ? drawLabels(v) : 0;
       S.nVz = M.niceScale(v.k, 64).m <= VERTEX_SCALE_M ? drawVertexZ(v) : 0;
+      S.pins = AR.places.draw(ctx, world.placeItems().map(function (p) { var s = M.toScreen(v, p.e, p.n, S.W, S.H); s.item = p; return s; }).filter(function (s) { return s.x > -40 && s.y > -10 && s.x < S.W + 40 && s.y < S.H + 60; }), 1);
       drawStake(v); drawUser(v); drawRuler(v); placePopup(v);
       S.ms = performance.now() - t0;
     }
@@ -3222,7 +3269,7 @@ body.staking #chip,body.staking #banner{display:none!important}
     AR.mapinput.attach(canvas, {
       view: function () { return S.view; }, size: function () { return { W: S.W, H: S.H }; }, set: set,
       touched: function () { S.touched = true; if (S.follow) { S.follow = false; hooks.followChanged(false); } },
-      tap: function (x, y) { var w = M.toWorld(S.view, x, y, S.W, S.H); AR.log('peta ketuk E', w.e.toFixed(1), 'N', w.n.toFixed(1)); if (S.rulerOn) rulerTap(w.e, w.n); else showPopup(w.e, w.n); }
+      tap: function (x, y) { var w = M.toWorld(S.view, x, y, S.W, S.H); AR.log('peta ketuk E', w.e.toFixed(1), 'N', w.n.toFixed(1)); var pin = AR.places.hit(S.pins, x, y, 1); if (S.rulerOn) rulerTap(w.e, w.n); else if (pin) hooks.placeTap(pin.item); else showPopup(w.e, w.n); }
     });
     world.onChange(function () { S.dirty = true; if (!S.touched) fitAll(); });
 
@@ -3669,6 +3716,8 @@ body.staking #chip,body.staking #banner{display:none!important}
     pin: ic('<path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><path d="M12 7.5v5M9.5 10h5"/>'),
     line: ic('<path d="M4 19l5-9 5 5 6-10"/><circle cx="4" cy="19" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="14" cy="15" r="1.6"/><circle cx="20" cy="5" r="1.6"/>'),
     ruler: ic('<path d="M3 16L16 3l5 5L8 21z"/><path d="M7 12l2 2M10 9l2 2M13 6l2 2"/>'),
+    place: ic('<path d="M6 21V4M6 5h11l-2.5 3.5L17 12H6"/>'),
+    photo: ic('<path d="M4 8h3.5L9 5.5h6L16.5 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>'),
     clino: ic('<path d="M3 20h18M3 20L19 6"/><path d="M11 20a8 8 0 0 0-2-5.3"/>'),
     cube: ic('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>'),
     layers: ic('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 16.5l9 5 9-5"/>'),
@@ -3685,6 +3734,8 @@ body.staking #chip,body.staking #banner{display:none!important}
     '<button id="pickbtn" class="rb" aria-label="Ambil titik di koordinat bidik">' + ICON.pin + '</button>' +
     '<button id="linebtn" class="rb" aria-label="Mulai / selesai line dari titik yang diambil">' + ICON.line + '</button>' +
     '<button id="rulerbtn" class="rb map-only" aria-label="Penggaris: jarak dan penampang">' + ICON.ruler + '</button>' +
+    '<button id="placebtn" class="rb" aria-label="Daftar lokasi dan fasilitas">' + ICON.place + '</button>' +
+    '<button id="photobtn" class="rb" aria-label="Foto lapangan dengan cap koordinat">' + ICON.photo + '</button>' +
     '<button id="clinobtn" class="rb" aria-label="Klinometer: ukur kemiringan lereng">' + ICON.clino + '</button>' +
     '<button id="d3btn" class="rb" aria-label="Tampilan 3D">' + ICON.cube + '</button>' +
     '<button id="layersbtn" class="rb" aria-label="Pengaturan dan data">' + ICON.layers + '</button>' +
@@ -3695,7 +3746,7 @@ body.staking #chip,body.staking #banner{display:none!important}
     '<div id="gpspill" class="wait"><i></i><span></span></div>' +
     '<div id="card"><div class="cl"><div id="c-head"></div>' +
     '<div id="c-line" class="mono"></div><div id="c-foot"></div></div></div>';
-  var IDS = ['titlebar', 'chip', 'rail', 'fitbtn', 'followbtn', 'f3btn', 'pickbtn', 'linebtn', 'rulerbtn', 'clinobtn', 'd3btn', 'fab', 'stake', 'standby', 'toast', 'layersbtn', 'viewbtn', 'reticle', 'scalebox', 'scale-l', 'scale-b', 'gpspill', 'card', 'c-head', 'c-line', 'c-foot'];
+  var IDS = ['titlebar', 'chip', 'rail', 'fitbtn', 'followbtn', 'f3btn', 'pickbtn', 'linebtn', 'rulerbtn', 'placebtn', 'photobtn', 'clinobtn', 'd3btn', 'fab', 'stake', 'standby', 'toast', 'layersbtn', 'viewbtn', 'reticle', 'scalebox', 'scale-l', 'scale-b', 'gpspill', 'card', 'c-head', 'c-line', 'c-foot'];
 
   // el: referensi dari AR.ui; blokIdx(): indeks AR.blokstrip atau null selagi belum dimuat
   function create(el, world, blokIdx) {
@@ -3740,7 +3791,7 @@ body.staking #chip,body.staking #banner{display:none!important}
     '<div id="banner"></div><div id="hud"></div><canvas id="mini"></canvas>' +
     AR.maphud.HTML +
     '<div id="popup"></div><div id="hint">Belum ada desain — ketuk + lalu ikon lapisan di kanan untuk memuat data</div>' +
-    '<div id="pick"></div><div id="first"></div><div id="ruler"></div><div id="clino"></div><div id="panel"><button id="toggle">Tutup ▾</button><div class="body">' +
+    '<div id="pick"></div><div id="first"></div><div id="ruler"></div><div id="clino"></div><div id="photo"></div><div id="places"></div><div id="panel"><button id="toggle">Tutup ▾</button><div class="body">' +
     '<div id="data"></div><div id="survey"></div>' +
     '<div class="row" style="display:none">Radius: <input type="range" id="radius" min="100" max="3000" step="50" value="250"> <span id="radius-v"></span> m</div>' +
     '<div class="row" style="display:none">Tinggi badan (cm): <input type="number" id="body" min="100" max="220" step="1" value="160"></div>' +
@@ -3756,7 +3807,7 @@ body.staking #chip,body.staking #banner{display:none!important}
   function build(root_) {
     root_.innerHTML = HTML;
     var ids = AR.maphud.IDS.concat(['video', 'canvas', 'map', 'c3d', 'mini', 'popup', 'hint', 'data', 'survey', 'hud', 'banner', 'panel', 'toggle', 'saver', 'radius', 'radius-v',
-      'rl', 'rl-note', 'body', 'man', 'man-e', 'man-n', 'start', 'msg', 'go', 'pick', 'first', 'ruler', 'clino']);
+      'rl', 'rl-note', 'body', 'man', 'man-e', 'man-n', 'start', 'msg', 'go', 'pick', 'first', 'ruler', 'clino', 'photo', 'places']);
     var el = {};
     ids.forEach(function (id) { el[id] = document.getElementById(id); });
     return el;
@@ -3801,7 +3852,7 @@ body.staking #chip,body.staking #banner{display:none!important}
     var bar = mk('div', 'row');
     // Android menganggap .dxf sebagai gambar (image/vnd.dxf) sehingga accept='.dxf' membuka pemilih FOTO. showOpenFilePicker langsung membuka manajer file;
     // tanpa itu (browser lama, iPhone) dipakai input biasa, di Android tanpa filter supaya berkas tetap bisa dipilih.
-    var add = picker('Tambah DXF / PDF dari HP', /android/i.test(navigator.userAgent) ? '' : '.dxf,.pdf', true, loader.addFiles, 'f-dxf'), viaInput = add.onclick;
+    var add = picker('Tambah DXF / PDF / CSV lokasi dari HP', /android/i.test(navigator.userAgent) ? '' : '.dxf,.pdf,.csv', true, loader.addFiles, 'f-dxf'), viaInput = add.onclick;
     add.onclick = function () {
       if (!root.showOpenFilePicker) { viaInput(); return; }
       root.showOpenFilePicker({ multiple: true }).then(function (hs) { return Promise.all(hs.map(function (h) { return h.getFile(); })).then(loader.addFiles); })
@@ -3846,6 +3897,7 @@ body.staking #chip,body.staking #banner{display:none!important}
       });
       if (!world.designs.length) list.appendChild(mk('div', 'dnone', 'Belum ada desain (.dxf). Satu berkas = satu lapisan.'));
       world.pdfs.forEach(function (p) { list.appendChild(row(null, p.name, 'peta PDF', function () { loader.removePdf(p.id); }, p.visible, function (on) { loader.setPdfVisible(p.id, on); }, null, 'PDF')); });
+      world.places.forEach(function (s) { list.appendChild(row(null, s.name, s.items.length + ' lokasi', s.source === 'hp' ? function () { loader.removePlaces(s.id); } : null, s.visible, function (on) { loader.setPlacesVisible(s.id, on); }, null, 'Lokasi')); });
       var o = world.ortho, m = world.dem;
       status.appendChild(o ? row(null, 'Ortho: ' + o.name, o.w + '×' + o.h + ' · ' + o.px.toFixed(2) + ' m/px · jpeg ' + mb(o.blob.size) + AR.fmt.ageNote(o.name, new Date()), null) : mk('div', 'dnone', 'Ortho: belum ada'));
       status.appendChild(m ? row(null, 'DEM: ' + (m.name || m.hdr.source), m.hdr.w + '×' + m.hdr.h + ' · ' + m.hdr.px.toFixed(2) + ' m/sel' + AR.fmt.ageNote(m.name || m.hdr.source, new Date()), null) : mk('div', 'dnone', 'DEM: belum ada'));
@@ -4124,6 +4176,159 @@ body.staking #chip,body.staking #banner{display:none!important}
 
 </script>
 <script>
+// Penanda lokasi (fasilitas & tambang) dari CSV: nama, kategori, N, E, Z (opsional). parse/kindOf murni; draw ke ctx; create = daftar lokasi.
+(function (root) {
+  var AR = root.AR = root.AR || {}, icons = {};
+  // [kunci, pola kategori, warna, ikon 24x24]; urutan penting: "pit stop" sebelum "pit"
+  var KINDS = [
+    ['Office', /office|kantor/i, '#1565c0', 'M5 20V5h9v15M14 10h5v10M3 20h18M8 8.5h3M8 12h3M8 15.5h3'],
+    ['Workshop', /workshop|bengkel/i, '#6a1b9a', 'M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5L15 12l-3-3z'],
+    ['Fuel Station', /fuel|bbm|solar/i, '#c62828', 'M5 20V5h8v15M4 20h10M7 8h4v3H7zM13 12h2.5v5a1.5 1.5 0 0 0 3 0V9L16 6.5'],
+    ['Pit Stop', /pit\s*-?\s*stop/i, '#00838f', 'M8 19V5h5a4 4 0 0 1 0 8H8'],
+    ['Gudang Handak', /handak/i, '#d84315', 'M12 4l9 16H3zM12 10v4.5M12 17.2v.3'],
+    ['Disposal', /disposal|dump/i, '#6d4c41', 'M3 19h18M5 19l5-9h4l5 9M12 3v4M10 5.5l2 2 2-2'],
+    ['Stockpile', /stock\s*pile/i, '#37474f', 'M3 19L9 9l4 6 2.5-4L21 19z'],
+    ['Sump', /sump/i, '#0277bd', 'M12 4s6 6.5 6 10.5a6 6 0 0 1-12 0C6 10.5 12 4 12 4z'],
+    ['Pit', /^\s*pit\b/i, '#2e7d32', 'M3 7h4v4h3v4h4v-4h3V7h4'],
+    ['Lainnya', /./, '#546e7a', 'M12 20s-6-5.5-6-10.5a6 6 0 0 1 12 0C18 14.5 12 20 12 20zM12 9.5v.1']
+  ];
+  function kindOf(cat) { return KINDS.filter(function (k) { return k[1].test(cat || '-'); })[0]; }
+
+  // "9.988.337,18", "9988337,18", "9,988,337.18" -> angka; NaN bila tidak sah
+  function num(s) {
+    s = String(s || '').replace(/\s/g, ''); var c = s.lastIndexOf(','), d = s.lastIndexOf('.');
+    if (c >= 0 && d >= 0) s = c > d ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    else if ((s.match(/[.,]/g) || []).length > 1) s = s.replace(/[.,]/g, ''); else s = s.replace(',', '.');
+    return /^-?\d+(\.\d+)?$/.test(s) ? +s : NaN;
+  }
+  function cells(line, sep) {
+    var out = [], cur = '', q = false;
+    for (var i = 0; i < line.length; i++) { var c = line[i]; if (c === '"') { if (q && line[i + 1] === '"') { cur += c; i++; } else q = !q; } else if (c === sep && !q) { out.push(cur.trim()); cur = ''; } else cur += c; }
+    out.push(cur.trim()); return out;
+  }
+  // -> {items: [{name, cat, e, n, z|null}], bad: ['baris 3: ...']}; melempar Error bila judul kolom kurang
+  function parse(text) {
+    var rows = text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/), head = rows[0] || '', sep = [';', '\t', ','].filter(function (s) { return head.indexOf(s) >= 0; })[0] || ',';
+    var H = cells(head, sep).map(function (s) { return s.toLowerCase(); }), at = function (re) { return H.findIndex(function (s) { return re.test(s); }); };
+    var cn = at(/^nama/), ck = at(/^kategori/), cN = at(/^(n|north.*|utara)$/), cE = at(/^(e|east.*|timur)$/), cZ = at(/^(z|elv|elev.*|rl)$/), items = [], bad = [];
+    if (cn < 0 || ck < 0 || cN < 0 || cE < 0) throw new Error('baris pertama CSV harus berisi judul: nama, kategori, N, E');
+    rows.forEach(function (row, i) {
+      if (!i || !row.replace(/[;,\s]/g, '')) return;
+      var c = cells(row, sep), n = num(c[cN]), e = num(c[cE]), z = cZ < 0 || !c[cZ] ? null : num(c[cZ]), why = '';
+      if (!c[cn]) why = 'nama kosong';
+      else if (!(n > 9e6 && n < 1.01e7 && e > 1e5 && e < 9e5)) why = n > 1e5 && n < 9e5 && e > 9e6 ? 'N dan E tertukar' : 'N/E bukan UTM 50S';
+      else if (z !== z) why = 'Z bukan angka';
+      if (why) bad.push('baris ' + (i + 1) + ': ' + why); else items.push({ name: c[cn], cat: c[ck] || 'Lainnya', e: e, n: n, z: z });
+    });
+    return { items: items, bad: bad };
+  }
+
+  // pts: [{x, y, item, sub}] terdekat dulu; px = piksel per piksel CSS. Semua ikon tampil, nama yang bertumpuk dilewati. Mengembalikan pts untuk pencarian ketukan
+  function draw(ctx, pts, px) {
+    var r = 13 * px, boxes = []; ctx.save(); ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.textAlign = 'center'; ctx.lineJoin = ctx.lineCap = 'round'; ctx.font = 'bold ' + 12 * px + 'px sans-serif';
+    pts.slice().reverse().forEach(function (p) {
+      var k = kindOf(p.item.cat), y = p.y - 1.6 * r, path = icons[k[0]] || (icons[k[0]] = new Path2D(k[3]));
+      ctx.fillStyle = k[2]; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5 * px;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 0.55 * r, y + 0.8 * r); ctx.lineTo(p.x + 0.55 * r, y + 0.8 * r); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.arc(p.x, y, r, 0, 6.2832); ctx.fill(); ctx.stroke();
+      ctx.save(); ctx.translate(p.x - 0.7 * r, y - 0.7 * r); ctx.scale(1.4 * r / 24, 1.4 * r / 24); ctx.lineWidth = 2; ctx.stroke(path); ctx.restore();
+    });
+    pts.forEach(function (p) {
+      var t = p.item.name + (p.sub ? ' · ' + p.sub : ''), w = ctx.measureText(t).width / 2, y = p.y - 2.8 * r, b = [p.x - w, y - 12 * px, p.x + w, y + 3 * px];
+      if (boxes.some(function (o) { return b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]; })) return;
+      boxes.push(b); ctx.lineWidth = 3 * px; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(t, p.x, y); ctx.fillStyle = '#fff'; ctx.fillText(t, p.x, y);
+    });
+    ctx.restore(); return pts;
+  }
+  // ikon yang diketuk (koordinat dan px sama dengan draw) atau null
+  function hit(pts, x, y, px) { return (pts || []).filter(function (p) { return Math.hypot(p.x - x, p.y - 21 * px - y) < 22 * px; })[0] || null; }
+  function dist(m) { return m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(1) + ' km'; }
+
+  // hooks: {pos() -> {e,n}|null, go(item)}
+  function create(box, world, hooks) {
+    function mk(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+    function close() { box.classList.remove('on'); }
+    function open() {
+      var u = hooks.pos(), body = mk('div', 'pk-body'), card = mk('div', 'pk'), x = mk('button', 'pk-ok', 'Tutup'); box.textContent = ''; x.onclick = close;
+      card.appendChild(mk('h2', '', 'Lokasi')); card.appendChild(mk('div', 'pk-sub', 'Ketuk untuk menuju. Jarak dan arah garis lurus, bukan rute jalan.'));
+      var list = world.placeItems().map(function (p) { return { p: p, g: u ? AR.geo.distanceBearing(u.e, u.n, p.e, p.n) : null }; }).sort(function (a, b) { return a.g ? a.g.dist - b.g.dist : a.p.name < b.p.name ? -1 : 1; });
+      if (!list.length) body.appendChild(mk('div', 'pk-none', 'Belum ada lokasi yang tampil. Tambahkan CSV (nama, kategori, N, E) lewat + lalu ikon lapisan.'));
+      list.forEach(function (o) {
+        var k = kindOf(o.p.cat), row = mk('button', 'pl-row'), ic = mk('i'); ic.style.background = k[2];
+        ic.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + k[3] + '"/></svg>';
+        var t = mk('span', '', o.p.name); t.appendChild(mk('small', '', o.p.cat)); row.appendChild(ic); row.appendChild(t);
+        row.appendChild(mk('b', '', o.g ? dist(o.g.dist) + ' ' + AR.stake.WIND[Math.round(o.g.bearing / 45) % 8] : ''));
+        row.onclick = function () { close(); hooks.go(o.p); }; body.appendChild(row);
+      });
+      card.appendChild(body); card.appendChild(x); box.appendChild(card); box.classList.add('on');
+    }
+    return { open: open };
+  }
+
+  AR.places = { parse: parse, kindOf: kindOf, draw: draw, hit: hit, dist: dist, create: create };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+// Foto lapangan: gambar kamera + garis AR yang sedang tampil + cap koordinat. lines/fileName murni; compose menggambar ke canvas baru; create = pratinjau.
+(function (root) {
+  var AR = root.AR = root.AR || {};
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+
+  // i: {e, n, z|null, dem (nama berkas)|null, blok, heading|null, acc, age (detik sejak GPS terakhir), time: Date} -> baris kartu, sama dengan kartu koordinat di layar + arah/GPS/waktu
+  function lines(i) {
+    var t = i.time;
+    return [
+      i.blok,
+      AR.fmt.coordLine(i.e, i.n, i.z),
+      AR.fmt.footnote(i.dem, !!i.dem),
+      (i.heading == null ? '' : 'Arah ' + (Math.round(i.heading) % 360) + '° ' + AR.stake.WIND[Math.round(i.heading / 45) % 8] + ' · ') + 'GPS ±' + Math.round(i.acc) + ' m' + (i.age > 30 ? ' (' + Math.round(i.age) + ' dtk lalu)' : '') + ' · ' + AR.fmt.stamp(t) + ':' + p2(t.getSeconds())
+    ];
+  }
+  function fileName(i) {
+    var t = i.time;
+    return 'Surnav_' + t.getFullYear() + p2(t.getMonth() + 1) + p2(t.getDate()) + '_' + p2(t.getHours()) + p2(t.getMinutes()) + p2(t.getSeconds()) + '_' + i.blok.replace(/[^\w]+/g, '') + '.jpg';
+  }
+
+  // potong video seperti yang tampil di layar (object-fit: cover), resolusi asli kamera
+  function compose(video, overlay, txt) {
+    var vw = video.videoWidth, vh = video.videoHeight, s = Math.max(overlay.width / vw, overlay.height / vh), w = Math.round(overlay.width / s), h = Math.round(overlay.height / s);
+    var c = document.createElement('canvas'), x = c.getContext('2d'); c.width = w; c.height = h;
+    x.drawImage(video, (vw - w) / 2, (vh - h) / 2, w, h, 0, 0, w, h); x.drawImage(overlay, 0, 0, w, h);
+    // kartu koordinat (#card): ukuran dalam piksel layar dikali u, sedikit lebih besar dari layar supaya terbaca di laporan
+    var MONO = 'px ui-monospace,Menlo,Consolas,monospace', SANS = 'px system-ui,sans-serif', LEAD = 'Koordinat Lokasi : ', u = Math.min(w, h) / 412 * 1.3;
+    function width(t, font) { x.font = font; return x.measureText(t).width; }
+    var lead = width(LEAD, 11 + SANS), wide = Math.max(lead + width(txt[0], '600 14' + SANS), width(txt[1], 10.5 + MONO), width(txt[2], 10.5 + SANS), width(txt[3], 10.5 + SANS)) + 32;
+    u = Math.min(u, w * 0.95 / wide);
+    var rows = txt[2] ? [17, 35, 51, 67] : [17, 35, 0, 51], H = (txt[2] ? 78 : 62), head = width(txt[0], '600 14' + SANS);
+    x.save(); x.translate(w / 2, h - (H + 10) * u); x.scale(u, u);
+    x.fillStyle = 'rgba(24,26,32,.6)'; x.strokeStyle = 'rgba(255,255,255,.2)'; x.lineWidth = 1; x.beginPath(); x.roundRect(-wide / 2, 0, wide, H, 16); x.fill(); x.stroke();
+    x.shadowColor = 'rgba(0,0,0,.85)'; x.shadowBlur = 3 * u; x.shadowOffsetY = u; x.textBaseline = 'middle';
+    x.textAlign = 'left'; x.font = 11 + SANS; x.fillStyle = '#e3e7ee'; x.fillText(LEAD, -(lead + head) / 2, rows[0]); x.font = '600 14' + SANS; x.fillStyle = '#fff'; x.fillText(txt[0], (lead - head) / 2, rows[0]);
+    x.textAlign = 'center'; x.font = 10.5 + MONO; x.fillText(txt[1], 0, rows[1]);
+    x.font = 10.5 + SANS; x.fillStyle = '#e3e7ee'; if (txt[2]) x.fillText(txt[2], 0, rows[2]); x.fillText(txt[3], 0, rows[3]); x.restore();
+    return new Promise(function (ok, fail) { c.toBlob(function (b) { if (b) ok(b); else fail(new Error('foto gagal dibuat')); }, 'image/jpeg', 0.9); });
+  }
+
+  // hooks: {download(nama, mime, isi), toast(teks)}
+  function create(box, hooks) {
+    var file = null, url = '';
+    box.innerHTML = '<img alt="Pratinjau foto lapangan"><div class="ph-b"><button class="ph-s">Simpan</button><button class="ph-h">Bagikan</button><button class="ph-x">Tutup</button></div>';
+    var q = function (s) { return box.querySelector(s); };
+    function close() { box.classList.remove('on'); q('img').removeAttribute('src'); URL.revokeObjectURL(url); file = null; }
+    q('.ph-x').onclick = close;
+    q('.ph-s').onclick = function () { hooks.download(file.name, file.type, file); hooks.toast('Foto disimpan ke unduhan HP'); };
+    q('.ph-h').onclick = function () { navigator.share({ files: [file] }).catch(function (e) { if (e.name !== 'AbortError') { AR.log('WARN bagikan foto', e.message); hooks.toast('Gagal membagikan, pakai Simpan'); } }); };
+    return { show: function (blob, name) {
+      file = new File([blob], name, { type: 'image/jpeg' }); url = URL.createObjectURL(file); q('img').src = url;
+      q('.ph-h').style.display = navigator.canShare && navigator.canShare({ files: [file] }) ? '' : 'none'; box.classList.add('on');
+    } };
+  }
+
+  AR.photo = { lines: lines, fileName: fileName, compose: compose, create: create };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 // Daftar titik & line di panel Data + unduh CSV/DXF. Hanya DOM; keadaan ada di AR.survey.
 (function (root) {
   var AR = root.AR = root.AR || {};
@@ -4161,7 +4366,7 @@ body.staking #chip,body.staking #banner{display:none!important}
 (function (root) {
   var AR = root.AR = root.AR || {};
   var G = AR.geo, log = AR.log;
-  var el, ctx, mini, map, world, loader, panel, sync, first, maphud, survey, surveyUi, toastT, v3, picker, rulerPanel, stakeUi, clino, blokIdx = null, px = 1, cache = { v: -1, layers: [], bounds: null };
+  var el, ctx, mini, map, world, loader, panel, sync, first, maphud, survey, surveyUi, toastT, v3, picker, rulerPanel, stakeUi, clino, photoUi, placesUi, blokIdx = null, px = 1, cache = { v: -1, layers: [], bounds: null };
   var S = {
     gps: null, ori: null, started: false, errors: {}, zGround: null, bodyCm: 160, view: 'map', saver: false,
     manual: false, manE: 0, manN: 0, rlInput: null,
@@ -4284,6 +4489,7 @@ body.staking #chip,body.staking #banner{display:none!important}
     } else if (S.view === 'ar') {
       if (cam) S.telem = AR.render.draw(ctx, D.layers, { e: cam.e, n: cam.n, z: rl.v }, basis, { radius: S.radius, labelRadius: 400, labels: S.labels, vfov: S.vfov, px: px, pre: polyPre });
       else { ctx.clearRect(0, 0, el.canvas.width, el.canvas.height); S.telem = { segmentsDrawn: 0, labelsDrawn: 0, ms: 0 }; }
+      S.pins = cam ? drawPlacesAr(cam, basis, rl) : [];
       if (cam && S.stake) drawStakeAr(cam, basis, rl);
       var hfov = 2 * Math.atan(Math.tan(S.vfov * Math.PI / 360) * el.canvas.width / el.canvas.height) * 180 / Math.PI;
       mini.draw(cam, hp.heading, hfov);
@@ -4320,6 +4526,18 @@ body.staking #chip,body.staking #banner{display:none!important}
     var g = world.groundAt(S.stake.e, S.stake.n);
     stakeUi.show(S.stake, AR.stake.info(S.stake, cam, g), g, heading, !S.manual && S.gps && S.gps.acc);
   }
+  function goPlace(p) {
+    map.closePopup(); setStake({ e: p.e, n: p.n, z: p.z, name: p.name, place: true }); log('menuju lokasi', p.name);
+  }
+  // penanda lokasi di AR tidak dibatasi radius garis (fasilitas biasanya jauh); di luar DEM digambar setinggi mata
+  function drawPlacesAr(cam, basis, rl) {
+    var c = { e: cam.e, n: cam.n, z: rl.v }, f = G.focalFromFov(el.canvas.height, S.vfov), w = el.canvas.width, pts = [];
+    world.placeItems().forEach(function (p) {
+      var g = p.z == null ? world.groundAt(p.e, p.n) : p.z, q = G.projectPoint([p.e, p.n, g == null ? rl.v : g], c, basis, f, w / 2, el.canvas.height / 2), d = Math.hypot(p.e - cam.e, p.n - cam.n);
+      if (q && q[0] > -60 * px && q[0] < w + 60 * px) pts.push({ x: q[0], y: q[1], item: p, d: d, sub: AR.places.dist(d) });
+    });
+    return AR.places.draw(ctx, pts.sort(function (a, b) { return a.d - b.d; }), px);
+  }
   function drawStakeAr(cam, basis, rl) {
     var t = S.stake, z = t.drape || t.z == null ? world.groundAt(t.e, t.n) : t.z; if (z == null) return;
     var p = G.projectPoint([t.e, t.n, z], { e: cam.e, n: cam.n, z: rl.v }, basis, G.focalFromFov(el.canvas.height, S.vfov), el.canvas.width / 2, el.canvas.height / 2); if (!p) return;
@@ -4334,13 +4552,23 @@ body.staking #chip,body.staking #banner{display:none!important}
   function download(name, mime, text) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
-    log('unduh', name, text.length, 'karakter');
+    log('unduh', name, text.length || text.size);
   }
   function pickPoint() {
     if (!S.aim) { toast('Menunggu posisi…'); return; }
     var p = survey.addPoint(S.aim.e, S.aim.n, world.groundAt(S.aim.e, S.aim.n));
     log('titik diambil', p.name, p.n.toFixed(2), p.e.toFixed(2), p.z);
     toast(p.name + ' tersimpan · Z ' + (p.z == null ? '–' : p.z.toFixed(2)));
+  }
+  function takePhoto() {
+    if (S.view !== 'ar') { setView('ar'); toast('Arahkan kamera, lalu ketuk ikon foto lagi'); return; }
+    var p = S.posShow || S.pos, d = world.dem;
+    if (!el.video.videoWidth) { toast('Kamera belum siap'); return; }
+    if (!p || !blokIdx) { toast('Menunggu posisi…'); return; }
+    var i = { e: p.e, n: p.n, z: world.groundAt(p.e, p.n), dem: d && (d.name || d.hdr.source), blok: AR.blokstrip.label(AR.blokstrip.at(blokIdx, p.e, p.n)),
+      heading: S.ori && S.ori.absolute ? G.headingPitch(S.ori.basis).heading : null, acc: S.gps.acc, age: (Date.now() - S.gpsAt) / 1000, time: new Date() };
+    AR.photo.compose(el.video, el.canvas, AR.photo.lines(i)).then(function (b) { photoUi.show(b, AR.photo.fileName(i)); log('foto lapangan', AR.photo.fileName(i), Math.round(b.size / 1024) + ' KB'); },
+      function (e) { log('ERROR foto', e.message); toast('Foto gagal dibuat, coba lagi'); });
   }
   function toggleLine() {
     var r = survey.toggleLine(); el.linebtn.classList.toggle('on', r.open);
@@ -4351,7 +4579,7 @@ body.staking #chip,body.staking #banner{display:none!important}
   function onGps(g) {
     if (S.guard && !S.manual && S.guard.feed(g.lat, g.lon, g.acc) === 'out') lockOut();
     if (!S.gps) log('GPS pertama', g.lat.toFixed(6), g.lon.toFixed(6), '±' + g.acc.toFixed(0) + 'm');
-    S.gps = g; setError('gps', '');
+    S.gps = g; S.gpsAt = Date.now(); setError('gps', '');
     var u = G.latLonToUtm(g.lat, g.lon, 50, true);
     S.pos = S.filter.feed(u.e, u.n, g.acc, g.speed, g.t);
     if (S.idle.move(S.pos, g.acc, Date.now()) && S.standby) setStandby(false, 'posisi bergerak');
@@ -4471,6 +4699,9 @@ body.staking #chip,body.staking #banner{display:none!important}
     el.chip.onclick = function () { el.hud.classList.toggle('on'); };
     el.followbtn.onclick = function () { map.setFollow(!map.state.follow); };
     el.fitbtn.onclick = function () { map.fit(); };
+    el.photobtn.onclick = takePhoto;
+    el.placebtn.onclick = function () { placesUi.open(); };
+    el.canvas.addEventListener('click', function (e) { var p = AR.places.hit(S.pins, e.clientX * px, e.clientY * px, px); if (p) goPlace(p.item); });
     el.clinobtn.onclick = function () { var on = !clino.isOpen(); if (on && S.view !== 'ar') setView('ar'); clino.open(on); };
     el.rulerbtn.onclick = function () { map.setRuler(!map.state.rulerOn); };
     el.radius.oninput = function () { S.radius = +this.value; syncControls(); };
@@ -4501,6 +4732,7 @@ body.staking #chip,body.staking #banner{display:none!important}
     mini = AR.minimap.create(el.mini);
     rulerPanel = AR.rulerui.create(el.ruler, world, { close: function () { map.setRuler(false); el.rulerbtn.classList.remove('on'); } });
     map = AR.map2d.create(el.map, el.popup, world, {
+      placeTap: goPlace,
       followChanged: function (on) { el.followbtn.classList.toggle('on', on); },
       rulerChanged: function (a, b) {
         el.rulerbtn.classList.toggle('on', map.state.rulerOn);
@@ -4514,6 +4746,8 @@ body.staking #chip,body.staking #banner{display:none!important}
     world.defaultVisible = /[?&]nogate/.test(location.search);  // gerbang aktif: desain baru mati sampai dipilih di pemilih
     picker = AR.picker.create(el.pick, world, loader);
     v3 = AR.view3d.create(el.c3d, world, { log: log });
+    placesUi = AR.places.create(el.places, world, { pos: camPos, go: goPlace });
+    photoUi = AR.photo.create(el.photo, { download: download, toast: toast });
     clino = AR.clino.create(el.clino, { changed: function (on) { el.clinobtn.classList.toggle('on', on); } });
     stakeUi = AR.stake.panel(el.stake, function () { setStake(null); });
     [el.map, el.c3d, el.canvas].forEach(function (c) { AR.stake.dblTap(c, stakeTap); });
