@@ -82,7 +82,7 @@ body.map .i-ar,body.map .t-ar,body.map .l-ar{display:none}
 #toast{position:fixed;left:50%;bottom:190px;transform:translateX(-50%);z-index:6;background:rgba(0,0,0,.8);color:#fff;padding:8px 14px;border-radius:14px;font-size:15px;pointer-events:none;opacity:0;transition:opacity .2s}
 #toast.on{opacity:1}
 #linebtn.on{border-color:#ff4081;background:rgba(255,64,129,.28)}
-@media (max-height:560px){#rail{flex-direction:column;flex-wrap:wrap;max-height:calc(100vh - 190px);align-content:flex-end}}  /* HP miring: tombol dua kolom */
+@media (max-height:770px){#rail{flex-direction:column;flex-wrap:wrap;max-height:calc(100vh - 248px);align-content:flex-end}}  /* HP miring: tombol dua kolom */
 #survey h4{margin:10px 0 4px;font-size:14px}
 #survey .srow{display:flex;gap:8px;align-items:center;font:13px ui-monospace,Menlo,monospace;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.08)}
 #survey .srow span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -121,6 +121,14 @@ body.d3 #video,body.d3 #canvas,body.d3 #mini,body.d3 #card,body.d3 #scalebox,bod
 #ruler .rl-c{display:block;width:100%;height:150px;margin-top:6px;border-top:1px solid rgba(255,255,255,.15)}
 #rulerbtn.on{border-color:var(--ac);background:rgba(63,110,180,.6)}
 
+/* klinometer: di bawah layar, hanya di tampilan AR */
+#clino{position:fixed;left:8px;right:68px;bottom:8px;z-index:7;display:none;box-sizing:border-box;padding:8px 10px;border-radius:14px;background:rgba(10,12,16,.92);color:#fff;font-size:12px}
+#clino.on{display:block}body.clino #card,body.clino #gpspill,body.clino #mini{display:none}
+#clino button{border:1px solid var(--bd);border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font-size:13px;padding:9px 10px}#clino button.on{border-color:var(--ac);background:rgba(63,110,180,.6)}
+#clino .cn-x{position:absolute;right:4px;top:4px;border:0;background:none;font-size:16px}#clino .cn-b{display:flex;gap:6px;margin-top:6px}
+#clino .cn-v{display:flex;align-items:center;gap:12px;margin:6px 0}#clino .cn-d{font-size:32px;font-weight:700;min-width:108px;font-variant-numeric:tabular-nums}#clino .cn-r{font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
+#clino .cn-h{color:#c8ccd4;line-height:1.35}#clinobtn.on{border-color:var(--ac);background:rgba(63,110,180,.6)}
+
 #installbar{position:fixed;left:10px;right:10px;top:10px;z-index:60;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:rgba(18,38,70,.96);border:1px solid var(--ac,#8db4ee);color:#fff;font-size:13px;line-height:1.35}
 #installbar span{flex:1}#installbar button{border:0;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;background:#2a5aa0;color:#fff}#installbar .ib-x{background:none;color:#fff;padding:8px}
 
@@ -134,7 +142,7 @@ body.d3 #video,body.d3 #canvas,body.d3 #mini,body.d3 #card,body.d3 #scalebox,bod
 
 /* tombol + : ikon kanan baru muncul setelah ditekan (Peta, 3D, AR) */
 #rail:not(.open) .rb:not(#fab){display:none!important}
-@media (max-height:560px){#rail{flex-direction:column-reverse;flex-wrap:wrap-reverse;align-content:flex-start}#fab{order:-1}}  /* HP miring: tombol + tetap di pojok */
+@media (max-height:770px){#rail{flex-direction:column-reverse;flex-wrap:wrap-reverse;align-content:flex-start}#fab{order:-1}}  /* HP miring: tombol + tetap di pojok */
 #fab svg{transition:transform .2s}#rail.open #fab svg{transform:rotate(45deg)}#rail.open #fab{border-color:var(--ac)}
 #stake{position:fixed;top:68px;left:10px;right:10px;z-index:6;display:none;align-items:center;gap:10px;box-sizing:border-box;padding:8px 40px 8px 10px;border-radius:14px;background:rgba(10,12,16,.9);border:1px solid #ff40ff;color:#fff}
 #stake.on{display:flex}#stake svg{flex:none}.sk-m{flex:1;min-width:0}.sk-n{font-size:11px;color:#c8ccd4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -166,7 +174,7 @@ body.staking #chip,body.staking #banner{display:none!important}
   AR.config = {
     REPO: 'BayPam/MineSurvey2k27',
     AUTO_DRAPE_M: 10,  // selisih tengah |Z desain - DEM| (m) di atas ini -> desain otomatis ditempel ke DEM
-    VERSION: '1.0.17'
+    VERSION: '1.0.19'
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -1419,6 +1427,44 @@ body.staking #chip,body.staking #banner{display:none!important}
     return { z: mv ? s.z + d * (1 - Math.exp(-dt)) : s.z, mv: mv };
   }
 
+  // posisi kamera AR: goyangan GPS di dalam batas akurasi diabaikan (garis diam saat berdiri); perpindahan nyata diikuti halus. s: {e, n, mv} | null
+  // speed (m/dtk, dari GPS, boleh null) > 0,7 = benar-benar berjalan: langsung ikut. mv = sedang berpindah (figur 3D melangkah)
+  function hold(s, to, acc, dt, speed) {
+    if (!to) return null;
+    var d = s ? Math.hypot(to.e - s.e, to.n - s.n) : Infinity;
+    if (d > 20) return { e: to.e, n: to.n, mv: false };
+    var mv = d > (speed > 0.7 ? 0.05 : s.mv ? 0.3 : Math.max(1.5, Math.min(4, (acc || 5) * 0.4))), k = mv ? 1 - Math.exp(-dt / 0.5) : 0;
+    var calm = mv ? 0 : (s.calm || 0) + dt; if (speed == null && s.mv && calm < 1.2) mv = true;  // tanpa data kecepatan: GPS 1x per detik, jangan berhenti di sela bacaan
+    return { e: s.e + k * (to.e - s.e), n: s.n + k * (to.n - s.n), mv: mv, calm: calm };
+  }
+
+  // arah HP: gerak diambil dari sensor relatif (giroskop, halus), kompas hanya mengoreksi utara pelan-pelan (~4 detik).
+  // rel(basis, t) / abs(basis, t): t ms. Keduanya mengembalikan basis tampil, atau null bila tidak perlu digambar.
+  function orient() {
+    var G = AR.geo, yaw = 0, n = 0, tYaw = 0, lastRel = null, tRel = -1e9, mid = null, out = null, tOut = 0;
+    function yawDiff(a, b) {  // putaran mendatar dari a ke b, derajat searah jarum jam
+      var c = 0, d = 0; ['right', 'up', 'fwd'].forEach(function (k) { var p = a[k], q = b[k]; c += p[0] * q[1] - p[1] * q[0]; d += p[0] * q[0] + p[1] * q[1]; });
+      return -Math.atan2(c, d) * 180 / Math.PI;
+    }
+    function smooth(b, t) {
+      var dt = Math.max(0, Math.min(0.2, (t - tOut) / 1000)); tOut = t;
+      if (!out) { mid = out = b; return out; }
+      mid = G.smoothBasis(mid, b, 1 - Math.exp(-dt / 0.03));
+      var off = Math.max(G.angle(out.fwd, mid.fwd), G.angle(out.right, mid.right));  // diam: hampir beku; HP diputar: ikut cepat
+      out = G.smoothBasis(out, mid, 1 - Math.exp(-dt * Math.min(40, 1 + 40 * off)));
+      return out;
+    }
+    return {
+      rel: function (b, t) { lastRel = b; tRel = t; return smooth(G.applyHeadingOffset(b, yaw), t); },
+      abs: function (b, t) {
+        if (t - tRel > 500) return smooth(b, t);  // HP tanpa sensor relatif: kompas dipakai langsung
+        var d = yawDiff(G.applyHeadingOffset(lastRel, yaw), b); n++;
+        yaw += d * Math.max(1 / n, 1 - Math.exp(-Math.min(1, (t - tYaw) / 1000) / 4)); tYaw = t;
+        return null;
+      }
+    };
+  }
+
   // siaga setelah `ms` tanpa sentuhan dan tanpa perpindahan posisi (> akurasi GPS, minimal 5 m)
   function idle(ms) {
     var last = 0, at = null;
@@ -1432,7 +1478,7 @@ body.staking #chip,body.staking #banner{display:none!important}
     };
   }
 
-  AR.steady = { gps: gps, glide: glide, level: level, idle: idle };
+  AR.steady = { gps: gps, glide: glide, level: level, hold: hold, orient: orient, idle: idle };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -1530,8 +1576,118 @@ body.staking #chip,body.staking #banner{display:none!important}
 
 </script>
 <script>
-// Penunjuk posisi 3D: "Mock Up Surveyor.png" dipotong ke badan, 256x512 (kaki di tepi bawah).
-window.AR=window.AR||{};AR.surveyorSrc="data:image/webp;base64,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";
+// Figur surveyor 3D (meniru "Mock Up Surveyor.png"): tinggi 1, kaki di z=0; x kanan, y depan, z atas. Murni: hanya angka, digambar view3d.js.
+(function (root) {
+  var AR = root.AR = root.AR || {};
+  var NAVY = [0.10, 0.25, 0.37], TEAL = [0.11, 0.47, 0.54], LIME = [0.75, 0.94, 0.20], SILVER = [0.76, 0.77, 0.78], GREY = [0.35, 0.35, 0.37], BOOT = [0.58, 0.30, 0.17], SOLE = [0.27, 0.20, 0.15],
+    SKIN = [0.91, 0.65, 0.50], HAIR = [0.22, 0.13, 0.09], WHITE = [0.97, 0.97, 0.97], BLACK = [0.08, 0.08, 0.09], GOLD = [0.80, 0.56, 0.16], RED = [0.85, 0.10, 0.12], LIP = [0.62, 0.30, 0.25];
+  var HIP = 0.47, KNEE = 0.25, SHOULDER = 0.735, ELBOW = 0.585, parts = null;
+
+  // selubung bulat lonjong lewat cincin-cincin [z, rx, ry, x, y]; cols: satu warna, atau satu warna per ruas
+  function loft(out, joint, rings, cols, seg) {
+    seg = seg || 14;
+    function pt(k, a) {
+      var R = rings[k], P = rings[Math.max(0, k - 1)], Q = rings[Math.min(rings.length - 1, k + 1)], c = Math.cos(a), s = Math.sin(a), dz = Q[0] - P[0] || 1e-6;
+      var n = [c, s, -((Q[1] + Q[2]) - (P[1] + P[2])) / 2 / dz], l = Math.hypot(n[0], n[1], n[2]);
+      return [(R[3] || 0) + R[1] * c, (R[4] || 0) + R[2] * s, R[0], n[0] / l, n[1] / l, n[2] / l];
+    }
+    for (var k = 0; k + 1 < rings.length; k++) {
+      var v = [];
+      for (var i = 0; i < seg; i++) {
+        var a = i / seg * 2 * Math.PI, b = (i + 1) / seg * 2 * Math.PI, A = pt(k, a), B = pt(k, b), C = pt(k + 1, a), D = pt(k + 1, b);
+        v.push(A, B, C, C, B, D);
+      }
+      out.push({ joint: joint, col: cols[0].length ? cols[k] : cols, v: v });
+    }
+  }
+  function ball(out, joint, x, y, z, rx, ry, rz, col) {
+    var rings = []; for (var i = 0; i <= 8; i++) { var t = -Math.PI / 2 + Math.PI * i / 8; rings.push([z + rz * Math.sin(t), rx * Math.cos(t), ry * Math.cos(t), x, y]); }
+    loft(out, joint, rings, col, 12);
+  }
+  function box(out, joint, x, y, z, sx, sy, sz, col) {
+    var v = [];
+    [[0, 1, 2], [1, 2, 0], [2, 0, 1]].forEach(function (ax) {
+      [-1, 1].forEach(function (d) {
+        [[-1, -1], [1, -1], [-1, 1], [-1, 1], [1, -1], [1, 1]].forEach(function (c) {
+          var p = [0, 0, 0], n = [0, 0, 0]; p[ax[0]] = d; p[ax[1]] = c[0]; p[ax[2]] = c[1]; n[ax[0]] = d;
+          v.push([x + p[0] * sx, y + p[1] * sy, z + p[2] * sz, n[0], n[1], n[2]]);
+        });
+      });
+    });
+    out.push({ joint: joint, col: col, v: v });
+  }
+
+  // potongan badan per sendi: body, thigh/shin + L/R, arm/fore + L/R
+  function build() {
+    var o = [];
+    // kemeja: navy, bahu teal, dua pita reflektif
+    loft(o, 'body', [[0.45, 0.001, 0.001], [0.45, 0.090, 0.064], [0.565, 0.086, 0.062], [0.572, 0.087, 0.063], [0.586, 0.088, 0.064], [0.593, 0.089, 0.064], [0.668, 0.095, 0.066], [0.675, 0.096, 0.066], [0.689, 0.096, 0.066], [0.696, 0.096, 0.066], [0.735, 0.088, 0.060], [0.762, 0.050, 0.044], [0.775, 0.034, 0.036]],
+      [NAVY, NAVY, LIME, SILVER, LIME, NAVY, LIME, SILVER, LIME, TEAL, TEAL, NAVY], 20);
+    box(o, 'body', -0.045, 0.061, 0.632, 0.024, 0.006, 0.024, [0.08, 0.20, 0.31]); box(o, 'body', 0.045, 0.061, 0.632, 0.024, 0.006, 0.024, [0.08, 0.20, 0.31]);
+    // leher, kepala, wajah, helm
+    loft(o, 'body', [[0.76, 0.026, 0.026], [0.82, 0.026, 0.026]], SKIN);
+    ball(o, 'body', 0, 0.004, 0.862, 0.059, 0.060, 0.068, SKIN); ball(o, 'body', 0, -0.008, 0.880, 0.062, 0.060, 0.056, HAIR);
+    [-1, 1].forEach(function (s) {
+      ball(o, 'body', s * 0.061, 0, 0.862, 0.010, 0.014, 0.019, SKIN);
+      // kacamata safety hitam: lensa, kilau kecil, gagang ke telinga
+      ball(o, 'body', s * 0.026, 0.052, 0.871, 0.027, 0.017, 0.016, BLACK); box(o, 'body', s * 0.026 + 0.007, 0.0665, 0.877, 0.005, 0.0015, 0.0018, [0.62, 0.66, 0.72]);
+      box(o, 'body', s * 0.0615, 0.022, 0.875, 0.002, 0.034, 0.004, BLACK); box(o, 'body', s * 0.026, 0.060, 0.894, 0.012, 0.003, 0.0026, HAIR);
+    });
+    box(o, 'body', 0, 0.062, 0.875, 0.008, 0.004, 0.004, BLACK); ball(o, 'body', 0, 0.066, 0.853, 0.008, 0.010, 0.010, SKIN); box(o, 'body', 0, 0.058, 0.832, 0.014, 0.003, 0.0018, LIP);
+    loft(o, 'body', [[0.898, 0.070, 0.074], [0.902, 0.083, 0.094, 0, 0.010], [0.908, 0.083, 0.094, 0, 0.010], [0.912, 0.073, 0.077], [0.945, 0.068, 0.072], [0.972, 0.052, 0.056], [0.990, 0.028, 0.032], [0.996, 0.001, 0.001]], WHITE, 22);
+    box(o, 'body', 0, -0.002, 0.984, 0.010, 0.040, 0.012, WHITE);
+    ['L', 'R'].forEach(function (k) {
+      var s = k === 'L' ? -1 : 1, x = s * 0.043;
+      loft(o, 'thigh' + k, [[HIP + 0.02, 0.040, 0.050, x], [0.42, 0.045, 0.050, x], [0.34, 0.040, 0.043, x], [KNEE, 0.035, 0.038, x], [KNEE - 0.02, 0.030, 0.032, x]], GREY);
+      box(o, 'thigh' + k, x + s * 0.041, 0, 0.345, 0.007, 0.024, 0.035, [0.30, 0.30, 0.32]);
+      loft(o, 'shin' + k, [[KNEE + 0.02, 0.030, 0.033, x], [KNEE, 0.035, 0.037, x], [0.205, 0.035, 0.037, x], [0.199, 0.036, 0.038, x], [0.187, 0.036, 0.038, x], [0.181, 0.036, 0.038, x], [0.150, 0.037, 0.039, x], [0.145, 0.030, 0.030, x]], [GREY, GREY, LIME, SILVER, LIME, GREY, GREY]);
+      loft(o, 'shin' + k, [[0.162, 0.034, 0.036, x], [0.08, 0.031, 0.034, x], [0.04, 0.032, 0.038, x, 0.004], [0.016, 0.034, 0.042, x, 0.006]], BOOT);
+      ball(o, 'shin' + k, x, 0.042, 0.026, 0.034, 0.050, 0.028, BOOT); loft(o, 'shin' + k, [[0.018, 0.037, 0.072, x, 0.026], [0.0, 0.037, 0.072, x, 0.026], [0.0, 0.001, 0.001, x, 0.026]], SOLE);
+      var a = s * 0.100, b = s * 0.124, c = s * 0.130;  // lengan sedikit melebar ke bawah
+      ball(o, 'arm' + k, s * 0.094, 0, SHOULDER - 0.008, 0.034, 0.038, 0.034, NAVY);
+      loft(o, 'arm' + k, [[SHOULDER, 0.030, 0.034, a], [0.665, 0.030, 0.033, s * 0.111], [0.658, 0.031, 0.034, s * 0.112], [0.644, 0.031, 0.034, s * 0.114], [0.637, 0.030, 0.033, s * 0.116], [ELBOW, 0.027, 0.030, b], [ELBOW - 0.02, 0.022, 0.024, b]], [NAVY, LIME, SILVER, LIME, NAVY, NAVY]);
+      loft(o, 'fore' + k, [[ELBOW + 0.018, 0.022, 0.024, b], [ELBOW, 0.027, 0.030, b], [0.47, 0.023, 0.025, c], [0.455, 0.024, 0.026, c], [0.452, 0.012, 0.012, c]], NAVY);
+      ball(o, 'fore' + k, c, 0.002, 0.432, 0.015, 0.021, 0.027, SKIN);
+    });
+    box(o, 'armR', 0.138, 0, 0.700, 0.003, 0.015, 0.006, RED); box(o, 'armR', 0.138, 0, 0.688, 0.003, 0.015, 0.006, WHITE);  // bendera di lengan kanan
+    box(o, 'foreL', -0.130, 0.030, 0.418, 0.013, 0.042, 0.020, BLACK); box(o, 'foreL', -0.144, 0.040, 0.418, 0.002, 0.022, 0.014, GOLD); box(o, 'foreL', -0.146, 0.042, 0.418, 0.002, 0.016, 0.010, [0.45, 0.55, 0.50]);  // alat GPS di tangan kiri
+    return o;
+  }
+
+  // sudut sendi (rad, + = ke depan). phase: satu putaran = dua langkah; amp 0 (berdiri) .. 1 (berjalan)
+  function pose(phase, amp) {
+    var p = {};
+    [['L', 0], ['R', Math.PI]].forEach(function (k) {
+      var f = phase + k[1];
+      p['thigh' + k[0]] = amp * (0.46 * Math.sin(f) + 0.06); p['shin' + k[0]] = -amp * (0.10 + 0.95 * Math.pow(Math.max(0, Math.cos(f)), 1.5));  // lutut menekuk saat kaki diayun maju
+      p['arm' + k[0]] = -amp * 0.42 * Math.sin(f); p['fore' + k[0]] = 0.12 + amp * (0.22 - 0.16 * Math.sin(f));
+    });
+    return p;
+  }
+
+  // -> {data: Float32Array [x,y,z,nx,ny,nz]*n relatif titik pijak, runs: [{col, from, count}]}; h tinggi (m), hd arah hadap (rad)
+  function frame(phase, amp, h, hd) {
+    if (!parts) { parts = build(); frame.n = parts.reduce(function (a, q) { return a + q.v.length; }, 0); frame.buf = new Float32Array(frame.n * 6); }
+    var P = pose(phase, amp), J = { body: [] }, low = Infinity, d = frame.buf, i = 0, runs = [], sh = Math.sin(hd), ch = Math.cos(hd);
+    ['L', 'R'].forEach(function (k) {
+      J['thigh' + k] = [[HIP, P['thigh' + k]]]; J['shin' + k] = [[KNEE, P['shin' + k]], [HIP, P['thigh' + k]]];
+      J['arm' + k] = [[SHOULDER, P['arm' + k]]]; J['fore' + k] = [[ELBOW, P['fore' + k]], [SHOULDER, P['arm' + k]]];
+    });
+    parts.forEach(function (q) {
+      var js = J[q.joint].map(function (j) { return [j[0], Math.cos(j[1]), Math.sin(j[1])]; }); runs.push({ col: q.col, from: i / 6, count: q.v.length });
+      q.v.forEach(function (v) {
+        var y = v[1], z = v[2], ny = v[4], nz = v[5], t;
+        js.forEach(function (j) { var dz = z - j[0]; t = y * j[1] - dz * j[2]; z = j[0] + y * j[2] + dz * j[1]; y = t; t = ny * j[1] - nz * j[2]; nz = ny * j[2] + nz * j[1]; ny = t; });
+        if (z < low) low = z;
+        d[i++] = (v[0] * ch + y * sh) * h; d[i++] = (-v[0] * sh + y * ch) * h; d[i++] = z * h; d[i++] = v[3] * ch + ny * sh; d[i++] = -v[3] * sh + ny * ch; d[i++] = nz;
+      });
+    });
+    for (i = 2; i < d.length; i += 6) d[i] -= low * h;  // telapak terendah selalu menapak: badan naik turun sendiri saat melangkah
+    return { data: d, runs: runs };
+  }
+
+  AR.surveyor = { pose: pose, frame: frame };
+})(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
 <script>
@@ -2612,21 +2768,14 @@ window.AR=window.AR||{};AR.surveyorSrc="data:image/webp;base64,UklGRipZAABXRUJQV
 
   // Harus dipanggil langsung dari handler tap (iOS requestPermission butuh gestur pengguna).
   function startOrientation(onState, onError) {
-    var G = AR.geo, smooth = null, sawAbs = false;
+    var G = AR.geo, fuse = AR.steady.orient(), sawAbs = false;
 
     function handler(e) {
-      var alpha = e.alpha, src = 'relatif';
-      if (typeof e.webkitCompassHeading === 'number') { alpha = (360 - e.webkitCompassHeading) % 360; src = 'ios-kompas'; }
-      else if (e.type === 'deviceorientationabsolute') { sawAbs = true; src = 'absolut'; }
-      else if (sawAbs) return; // sudah ada event absolut, abaikan yang relatif
-      else if (e.absolute) src = 'absolut';
-      if (alpha == null || e.beta == null || e.gamma == null) return;
-      var sa = screenAngle();
-      var raw = G.orientationToBasis(alpha, e.beta, e.gamma, sa);
-      // getaran kecil sensor diredam kuat, putaran nyata diikuti cepat (1° -> 0,15; >= 4,5° -> 0,5)
-      var off = smooth ? Math.max(G.angle(smooth.fwd, raw.fwd), G.angle(smooth.right, raw.right)) : 0;
-      smooth = G.smoothBasis(smooth, raw, Math.min(0.5, 0.05 + off * 0.1));
-      onState({ basis: smooth, alpha: alpha, beta: e.beta, gamma: e.gamma, screenAngle: sa, source: src, absolute: src !== 'relatif' });
+      if (e.alpha == null || e.beta == null || e.gamma == null) return;
+      var sa = screenAngle(), ios = typeof e.webkitCompassHeading === 'number', basis = function (alpha) { return G.orientationToBasis(alpha, e.beta, e.gamma, sa); }, b = null;
+      if (ios || e.absolute || e.type === 'deviceorientationabsolute') { sawAbs = true; b = fuse.abs(basis(ios ? 360 - e.webkitCompassHeading : e.alpha), e.timeStamp); }
+      if (ios || !(e.absolute || e.type === 'deviceorientationabsolute')) b = fuse.rel(basis(e.alpha), e.timeStamp);
+      if (b) onState({ basis: b, alpha: e.alpha, beta: e.beta, gamma: e.gamma, screenAngle: sa, source: ios ? 'ios-kompas' : sawAbs ? 'absolut' : 'relatif', absolute: sawAbs });
     }
     function attach() {
       window.addEventListener('deviceorientationabsolute', handler, true);
@@ -3153,18 +3302,18 @@ window.AR=window.AR||{};AR.surveyorSrc="data:image/webp;base64,UklGRipZAABXRUJQV
   }
 
   // satu pembacaan GPS segar -> check(); reject dengan Error berpesan bahasa Indonesia
-  function locate() {
+  function locate(timeout) {
     return new Promise(function (ok, fail) {
       if (!navigator.geolocation) return fail(new Error('Perangkat ini tidak punya GPS.'));
       navigator.geolocation.getCurrentPosition(function (p) {
         var r = check(p.coords.latitude, p.coords.longitude); r.acc = p.coords.accuracy; ok(r);
       }, function (e) {
-        fail(new Error(e.code === 1 ? 'Izin lokasi ditolak. Izinkan lokasi agar Surnav bisa memeriksa kawasan.' : 'GPS belum mendapat posisi. Coba lagi di area terbuka.'));
-      }, { enableHighAccuracy: true, maximumAge: 0, timeout: 25000 });
+        var x = new Error(e.code === 1 ? 'Izin lokasi ditolak. Izinkan lokasi agar Surnav bisa memeriksa kawasan.' : 'GPS belum mendapat posisi. Coba lagi di area terbuka.'); x.denied = e.code === 1; fail(x);
+      }, { enableHighAccuracy: true, maximumAge: 0, timeout: timeout || 25000 });
     });
   }
 
-  // izin harian: pemeriksaan lokasi di layar awal cukup sekali per hari (tanggal lokal HP). store: {getItem, setItem, removeItem}
+  // izin harian: sudah lolos hari ini (tanggal lokal HP) -> boleh masuk bila GPS sedang tidak mendapat posisi. store: {getItem, setItem, removeItem}
   var PASS = 'surnav_pass';
   function dayKey(now) { var d = now || new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function passOk(store, now) { try { return store.getItem(PASS) === dayKey(now); } catch (e) { return false; } }
@@ -3353,47 +3502,46 @@ window.AR=window.AR||{};AR.surveyorSrc="data:image/webp;base64,UklGRipZAABXRUJQV
     m = /(\d+)\D+(\d+)\D+(\d+)/.exec(css || ''); return m ? [m[1] / 255, m[2] / 255, m[3] / 255] : [1, 1, 1];
   }
 
-  var VS = 'attribute vec3 p;attribute vec3 q;uniform mat4 m;uniform float sp;uniform vec2 uo,us;varying vec2 uv;varying float h,sh;' +
-    'void main(){gl_Position=m*vec4(p,1.);gl_PointSize=7.;uv=sp>.5?q.xy:uo+p.xy*us;h=p.z;sh=.55+.45*max(dot(normalize(q),normalize(vec3(-.5,-.4,.8))),0.);}';
+  var VS = 'attribute vec3 p;attribute vec3 q;uniform mat4 m;uniform vec2 uo,us;varying vec2 uv;varying float h,sh;' +
+    'void main(){gl_Position=m*vec4(p,1.);gl_PointSize=7.;uv=uo+p.xy*us;h=p.z;sh=.55+.45*max(dot(normalize(q),normalize(vec3(-.5,-.4,.8))),0.);}';
   var FS = 'precision mediump float;varying vec2 uv;varying float h,sh;uniform sampler2D t;uniform float hasT,mode;uniform vec3 col;uniform vec2 hr;' +
-    'void main(){if(mode>1.5){gl_FragColor=texture2D(t,uv);return;}if(mode>.5){gl_FragColor=vec4(col,1.);return;}float k=clamp((h-hr.x)/(hr.y-hr.x+.001),0.,1.);vec3 c=mix(vec3(.2,.4,.25),vec3(.92,.86,.7),k)*sh;' +
+    'void main(){if(mode>1.5){gl_FragColor=vec4(col*(.35+.75*sh),1.);return;}if(mode>.5){gl_FragColor=vec4(col,1.);return;}float k=clamp((h-hr.x)/(hr.y-hr.x+.001),0.,1.);vec3 c=mix(vec3(.2,.4,.25),vec3(.92,.86,.7),k)*sh;' +
     'if(hasT>.5&&uv.x>=0.&&uv.x<=1.&&uv.y>=0.&&uv.y<=1.)c=texture2D(t,uv).rgb;gl_FragColor=vec4(c,1.);}';
 
   // create(canvas, world, hooks{log}) -> {show(on), state}
   function create(canvas, world, hooks) {
-    var log = (hooks && hooks.log) || function () {}, gl = canvas.getContext('webgl', { antialias: true, alpha: false }), S = { shown: false, dirty: true, ok: !!gl, msg: '', mesh: null, ver: -1, dem: null, ortho: null, cam: { tx: 0, ty: 0, tz: 0, yaw: 0.4, pitch: 0.75, dist: 1000 } };
+    var log = (hooks && hooks.log) || function () {}, gl = canvas.getContext('webgl', { antialias: true, alpha: false }), S = { shown: false, dirty: true, ok: !!gl, msg: '', mesh: null, ver: -1, dem: null, ortho: null, cam: { tx: 0, ty: 0, tz: 0, yaw: 0.4, pitch: 0.75, dist: 1000 }, walk: false, speed: null, phase: 0, amp: 0, tAnim: 0, drawn: null };
     if (!gl) { log('WARN WebGL tidak tersedia, tampilan 3D mati'); return { show: function () {}, setStake: function () {}, projector: function () { return null; }, setUser: function () {}, follow: function () {}, centerOnUser: function () { return true; }, state: S }; }
-    var u32 = gl.getExtension('OES_element_index_uint'), prog, loc = {}, bufs = {}, tex = null, layers = [], man = null;
-    var MAN_M = 1.75, MAN_PX = 84;  // surveyor setinggi 175 cm; dari jauh diperbesar supaya tetap terlihat (minimal 84 px)
-    var im = new Image(); im.onload = function () {
-      man = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, man); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); S.dirty = true;
-    }; im.src = AR.surveyorSrc;
+    var u32 = gl.getExtension('OES_element_index_uint'), prog, loc = {}, bufs = {}, tex = null, layers = [];
+    var MAN_M = 1.75, MAN_PX = 110;  // surveyor setinggi 175 cm; dari jauh diperbesar supaya tetap terlihat (minimal 110 px)
     // gambar segitiga/garis sesaat dengan warna polos, tanpa uji kedalaman (tidak tertutup bukit)
     function flat(mode, v, c) {
       if (!bufs.user) bufs.user = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, bufs.user); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
       gl.vertexAttribPointer(loc.p, 3, gl.FLOAT, false, 0, 0); gl.uniform3f(loc.col, c[0], c[1], c[2]); gl.drawArrays(mode, 0, v.length / 3);
     }
-    // up: vektor atas layar; mpp: meter per piksel CSS di tempat pengguna
-    function drawMan(U, up, mpp) {
-      var h = Math.max(MAN_M, MAN_PX * mpp), hd = (U.hdg || 0) * Math.PI / 180, z = U.z;
-      var at = function (r, a) { return [U.x + r * h * Math.sin(hd + a), U.y + r * h * Math.cos(hd + a), z]; };
+    // mpp: meter per piksel CSS di tempat pengguna. Kedalaman dikosongkan dulu: figur menutupi dirinya sendiri dengan benar, tetapi tidak tertutup bukit
+    function drawMan(U, mpp) {
+      var h = Math.max(MAN_M, MAN_PX * mpp), hd = (U.hdg || 0) * Math.PI / 180;
+      var at = function (r, a) { return [U.x + r * h * Math.sin(hd + a), U.y + r * h * Math.cos(hd + a), U.z]; };
       flat(gl.TRIANGLES, at(0.85, 0).concat(at(0.45, 0.45), at(0.45, -0.45)), [0.1, 0.9, 1]);  // panah arah hadap di tanah
-      if (!man) return;
-      var w = h / 4, rx = Math.cos(S.cam.yaw) * w, ry = Math.sin(S.cam.yaw) * w, v = [];  // tekstur 1:2, kaki di tengah bawah
-      [[-1, 0], [1, 0], [-1, 1], [1, 1]].forEach(function (c) { v.push(U.x + c[0] * rx + c[1] * h * up[0], U.y + c[0] * ry + c[1] * h * up[1], z + c[1] * h * up[2], (c[0] + 1) / 2, 1 - c[1], 0); });
+      var F = AR.surveyor.frame(S.phase, S.amp, h, hd), d = F.data; for (var i = 0; i < d.length; i += 6) { d[i] += U.x; d[i + 1] += U.y; d[i + 2] += U.z; }
       if (!bufs.man) bufs.man = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, bufs.man); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufs.man); gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW);
       gl.vertexAttribPointer(loc.p, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(loc.q); gl.vertexAttribPointer(loc.q, 3, gl.FLOAT, false, 24, 12);
-      gl.bindTexture(gl.TEXTURE_2D, man); gl.uniform1f(loc.sp, 1); gl.uniform1f(loc.mode, 2); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND); gl.uniform1f(loc.sp, 0);
+      gl.uniform1f(loc.mode, 2); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+      F.runs.forEach(function (q) { gl.uniform3fv(loc.col, q.col); gl.drawArrays(gl.TRIANGLES, q.from, q.count); });
+    }
+    // langkah: hidup selama posisi bergerak (S.walk), mulai dan berhenti halus; maks 30 gambar/detik demi baterai
+    function animate(t) {
+      var dt = (t - S.tAnim) / 1000; if (dt < 0.03) return; S.tAnim = t; dt = Math.min(dt, 0.1);
+      if (!S.user || (!S.walk && S.amp === 0)) return;
+      S.amp += ((S.walk ? 1 : 0) - S.amp) * (1 - Math.exp(-dt / 0.2)); if (!S.walk && S.amp < 0.01) { S.amp = 0; S.phase = 0; }
+      S.phase += dt * 2 * Math.PI * 0.9 * Math.max(0.7, Math.min(1.6, (S.speed || 1.3) / 1.3)); S.dirty = true;  // jalan biasa 1,3 m/dtk = 1,8 langkah/dtk
     }
     function shader(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
     prog = gl.createProgram(); gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
-    ['sp', 'm', 'uo', 'us', 't', 'hasT', 'mode', 'col', 'hr'].forEach(function (n) { loc[n] = gl.getUniformLocation(prog, n); });
+    ['m', 'uo', 'us', 't', 'hasT', 'mode', 'col', 'hr'].forEach(function (n) { loc[n] = gl.getUniformLocation(prog, n); });
     loc.p = gl.getAttribLocation(prog, 'p'); loc.q = gl.getAttribLocation(prog, 'q');
     function buf(type, data) { var b = gl.createBuffer(); gl.bindBuffer(type, b); gl.bufferData(type, data, gl.STATIC_DRAW); return b; }
 
@@ -3448,12 +3596,12 @@ window.AR=window.AR||{};AR.surveyorSrc="data:image/webp;base64,UklGRipZAABXRUJQV
         var tz = T.z == null ? 0 : T.z - M.org.z, x = T.e - M.org.e, y = T.n - M.org.n, r = mat[3] * x + mat[7] * y + mat[11] * tz + mat[15], q = 14 * 2 * r * Math.tan(FOV / 2) / canvas.clientHeight, v = [x - q, y, tz, x + q, y, tz, x, y - q, tz, x, y + q, tz];
         if (U) v.push(U.x, U.y, U.z, x, y, tz); flat(gl.LINES, v, [1, 0.25, 1]); flat(gl.POINTS, [x, y, tz], [1, 0.25, 1]);
       }
-      if (U) drawMan(U, [mat[1], mat[5], mat[9]].map(function (c) { return c * Math.tan(FOV / 2); }), 2 * (mat[3] * U.x + mat[7] * U.y + mat[11] * U.z + mat[15]) * Math.tan(FOV / 2) / canvas.clientHeight);
+      S.drawn = U; if (U) drawMan(U, 2 * (mat[3] * U.x + mat[7] * U.y + mat[11] * U.z + mat[15]) * Math.tan(FOV / 2) / canvas.clientHeight);
       gl.enable(gl.DEPTH_TEST);
       gl.enableVertexAttribArray(loc.q); S.frames = (S.frames || 0) + 1;
     }
 
-    function loop() { if (!S.shown) { S.looping = false; return; } requestAnimationFrame(loop); sync(); if (S.dirty) { S.dirty = false; draw(); } }
+    function loop(t) { if (!S.shown) { S.looping = false; return; } requestAnimationFrame(loop); sync(); animate(t); if (S.dirty) { S.dirty = false; draw(); } }
 
     // sentuhan: 1 jari putar, 2 jari zoom+geser, roda zoom, Shift+seret geser (PC)
     var ptr = {};
@@ -3486,10 +3634,10 @@ window.AR=window.AR||{};AR.surveyorSrc="data:image/webp;base64,UklGRipZAABXRUJQV
         return function (e, n, z) { if (z === 0) return [0, 0, -1]; var x = e - o.e, y = n - o.n, k = z - o.z, w = m[3] * x + m[7] * y + m[11] * k + m[15]; return [(m[0] * x + m[4] * y + m[8] * k + m[12] + w) * W / 2, (w - (m[1] * x + m[5] * y + m[9] * k + m[13])) * H / 2, w]; };
       },
       // posisi pengguna (UTM) atau null; tinggi dari DEM. Dipanggil tiap frame: hanya menandai kotor bila bergeser > 0,5 m
-      setUser: function (e, n, hdg) {
+      setUser: function (e, n, hdg, walk, speed) {
         var M = S.mesh, g = M && e != null ? world.groundAt(e, n) : null;
         if (g === null || g === undefined) { if (S.user) { S.user = null; S.dirty = true; } return false; }
-        var u = { x: e - M.org.e, y: n - M.org.n, z: g - M.org.z, hdg: hdg || 0 }, o = S.user;
+        var u = { x: e - M.org.e, y: n - M.org.n, z: g - M.org.z, hdg: hdg || 0 }, o = S.drawn; S.walk = !!walk; S.speed = speed;
         if (!o || Math.hypot(u.x - o.x, u.y - o.y) > 0.5 || Math.abs(((u.hdg - o.hdg + 540) % 360) - 180) > 2) S.dirty = true; S.user = u; return true;
       },
       // kamera ke posisi pengguna (bila di dalam DEM): target di tanah, jarak dist m
@@ -3521,6 +3669,7 @@ window.AR=window.AR||{};AR.surveyorSrc="data:image/webp;base64,UklGRipZAABXRUJQV
     pin: ic('<path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><path d="M12 7.5v5M9.5 10h5"/>'),
     line: ic('<path d="M4 19l5-9 5 5 6-10"/><circle cx="4" cy="19" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="14" cy="15" r="1.6"/><circle cx="20" cy="5" r="1.6"/>'),
     ruler: ic('<path d="M3 16L16 3l5 5L8 21z"/><path d="M7 12l2 2M10 9l2 2M13 6l2 2"/>'),
+    clino: ic('<path d="M3 20h18M3 20L19 6"/><path d="M11 20a8 8 0 0 0-2-5.3"/>'),
     cube: ic('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>'),
     layers: ic('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 16.5l9 5 9-5"/>'),
     ar: ic('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>'),
@@ -3536,6 +3685,7 @@ window.AR=window.AR||{};AR.surveyorSrc="data:image/webp;base64,UklGRipZAABXRUJQV
     '<button id="pickbtn" class="rb" aria-label="Ambil titik di koordinat bidik">' + ICON.pin + '</button>' +
     '<button id="linebtn" class="rb" aria-label="Mulai / selesai line dari titik yang diambil">' + ICON.line + '</button>' +
     '<button id="rulerbtn" class="rb map-only" aria-label="Penggaris: jarak dan penampang">' + ICON.ruler + '</button>' +
+    '<button id="clinobtn" class="rb" aria-label="Klinometer: ukur kemiringan lereng">' + ICON.clino + '</button>' +
     '<button id="d3btn" class="rb" aria-label="Tampilan 3D">' + ICON.cube + '</button>' +
     '<button id="layersbtn" class="rb" aria-label="Pengaturan dan data">' + ICON.layers + '</button>' +
     '<button id="fab" class="rb" aria-label="Buka / tutup menu alat" aria-expanded="false">' + ICON.plus + '</button></div><div id="toast"></div><div id="stake"></div><div id="standby">Siaga<br>Ketuk layar untuk menyalakan</div>' +
@@ -3545,7 +3695,7 @@ window.AR=window.AR||{};AR.surveyorSrc="data:image/webp;base64,UklGRipZAABXRUJQV
     '<div id="gpspill" class="wait"><i></i><span></span></div>' +
     '<div id="card"><div class="cl"><div id="c-head"></div>' +
     '<div id="c-line" class="mono"></div><div id="c-foot"></div></div></div>';
-  var IDS = ['titlebar', 'chip', 'rail', 'fitbtn', 'followbtn', 'f3btn', 'pickbtn', 'linebtn', 'rulerbtn', 'd3btn', 'fab', 'stake', 'standby', 'toast', 'layersbtn', 'viewbtn', 'reticle', 'scalebox', 'scale-l', 'scale-b', 'gpspill', 'card', 'c-head', 'c-line', 'c-foot'];
+  var IDS = ['titlebar', 'chip', 'rail', 'fitbtn', 'followbtn', 'f3btn', 'pickbtn', 'linebtn', 'rulerbtn', 'clinobtn', 'd3btn', 'fab', 'stake', 'standby', 'toast', 'layersbtn', 'viewbtn', 'reticle', 'scalebox', 'scale-l', 'scale-b', 'gpspill', 'card', 'c-head', 'c-line', 'c-foot'];
 
   // el: referensi dari AR.ui; blokIdx(): indeks AR.blokstrip atau null selagi belum dimuat
   function create(el, world, blokIdx) {
@@ -3590,7 +3740,7 @@ window.AR=window.AR||{};AR.surveyorSrc="data:image/webp;base64,UklGRipZAABXRUJQV
     '<div id="banner"></div><div id="hud"></div><canvas id="mini"></canvas>' +
     AR.maphud.HTML +
     '<div id="popup"></div><div id="hint">Belum ada desain — ketuk + lalu ikon lapisan di kanan untuk memuat data</div>' +
-    '<div id="pick"></div><div id="first"></div><div id="ruler"></div><div id="panel"><button id="toggle">Tutup ▾</button><div class="body">' +
+    '<div id="pick"></div><div id="first"></div><div id="ruler"></div><div id="clino"></div><div id="panel"><button id="toggle">Tutup ▾</button><div class="body">' +
     '<div id="data"></div><div id="survey"></div>' +
     '<div class="row" style="display:none">Radius: <input type="range" id="radius" min="100" max="3000" step="50" value="250"> <span id="radius-v"></span> m</div>' +
     '<div class="row" style="display:none">Tinggi badan (cm): <input type="number" id="body" min="100" max="220" step="1" value="160"></div>' +
@@ -3606,7 +3756,7 @@ window.AR=window.AR||{};AR.surveyorSrc="data:image/webp;base64,UklGRipZAABXRUJQV
   function build(root_) {
     root_.innerHTML = HTML;
     var ids = AR.maphud.IDS.concat(['video', 'canvas', 'map', 'c3d', 'mini', 'popup', 'hint', 'data', 'survey', 'hud', 'banner', 'panel', 'toggle', 'saver', 'radius', 'radius-v',
-      'rl', 'rl-note', 'body', 'man', 'man-e', 'man-n', 'start', 'msg', 'go', 'pick', 'first', 'ruler']);
+      'rl', 'rl-note', 'body', 'man', 'man-e', 'man-n', 'start', 'msg', 'go', 'pick', 'first', 'ruler', 'clino']);
     var el = {};
     ids.forEach(function (id) { el[id] = document.getElementById(id); });
     return el;
@@ -3928,6 +4078,52 @@ window.AR=window.AR||{};AR.surveyorSrc="data:image/webp;base64,UklGRipZAABXRUJQV
 
 </script>
 <script>
+// Klinometer: sudut lereng dari sensor kemiringan HP. Hitungan murni (measure, text); create() hanya DOM.
+(function (root) {
+  var AR = root.AR = root.AR || {}, R2D = 180 / Math.PI;
+  var HELP = {
+    bidik: 'Berdiri di ujung lereng, arahkan tanda + ke titik setinggi mata Anda di ujung lain. (+) naik, (−) turun.',
+    tempel: 'Tempelkan punggung HP rata pada permukaan (pakai papan bila tidak rata), lalu ketuk Tahan.'
+  };
+
+  // derajat. bidik: sudut garis bidik kamera terhadap datar; tempel: sudut bidang layar terhadap datar.
+  // ref (basis | null): hasil relatif terhadap bacaan acuan
+  function measure(basis, mode, ref) {
+    if (mode === 'bidik') { var p = AR.geo.headingPitch(basis).pitch; return ref ? p - AR.geo.headingPitch(ref).pitch : p; }
+    return ref ? AR.geo.angle(basis.fwd, ref.fwd) : Math.acos(Math.min(1, Math.abs(basis.fwd[2]))) * R2D;
+  }
+  function text(a) {
+    var t = Math.tan(Math.abs(a) / R2D), none = a == null || Math.abs(a) > 89;
+    return { deg: a == null ? '–' : a.toFixed(1).replace(/^-(?=0\.0$)/, '').replace('-', '−') + '°', pct: none ? '–' : (t * 100).toFixed(1) + ' %', ratio: none || t < 0.002 ? '–' : '1 : ' + (1 / t).toFixed(2) };
+  }
+
+  function create(box, hooks) {
+    var S = { on: false, mode: 'bidik', ref: null, held: false, basis: null };
+    box.innerHTML = '<button class="cn-x" aria-label="Tutup klinometer">✕</button><div class="cn-m"><button data-m="bidik">Bidik</button> <button data-m="tempel">Tempel</button></div>' +
+      '<div class="cn-v"><div class="cn-d"></div><div class="cn-r"></div></div><div class="cn-h"></div><div class="cn-b"><button class="cn-hold"></button><button class="cn-zero"></button></div>';
+    var q = function (s) { return box.querySelector(s); }, modes = box.querySelectorAll('[data-m]');
+    function show() {
+      var a = S.basis ? measure(S.basis, S.mode, S.ref) : null, t = text(a);
+      q('.cn-d').textContent = t.deg; q('.cn-r').textContent = 'Kemiringan ' + t.pct + '\nV : H = ' + t.ratio; q('.cn-r').style.whiteSpace = 'pre-line';
+      q('.cn-h').textContent = !S.basis ? 'Menunggu sensor kemiringan HP…' : (S.ref ? 'RELATIF terhadap acuan, bukan terhadap datar. ' : '') + HELP[S.mode];
+      q('.cn-hold').textContent = S.held ? 'Lanjut ukur' : 'Tahan'; q('.cn-hold').classList.toggle('on', S.held);
+      q('.cn-zero').textContent = S.ref ? 'Hapus acuan' : 'Jadikan acuan 0°'; q('.cn-zero').classList.toggle('on', !!S.ref);
+      modes.forEach(function (b) { b.classList.toggle('on', b.dataset.m === S.mode); });
+      return t;
+    }
+    function open(on) { if (S.on === on) return; S.on = on; S.ref = null; S.held = false; box.classList.toggle('on', on); document.body.classList.toggle('clino', on); hooks.changed(on); if (on) show(); }
+    modes.forEach(function (b) { b.onclick = function () { S.mode = b.dataset.m; S.ref = null; S.held = false; show(); }; });
+    q('.cn-x').onclick = function () { open(false); };
+    q('.cn-hold').onclick = function () { S.held = !S.held && !!S.basis; var t = show(); if (S.held) AR.log('klinometer', S.mode, t.deg, t.pct, t.ratio, S.ref ? 'relatif' : ''); };
+    q('.cn-zero').onclick = function () { S.ref = S.ref ? null : S.basis; S.held = false; show(); };
+    return { open: open, isOpen: function () { return S.on; }, update: function (basis) { if (!S.on || S.held) return; S.basis = basis || null; show(); } };
+  }
+
+  AR.clino = { create: create, measure: measure, text: text };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 // Daftar titik & line di panel Data + unduh CSV/DXF. Hanya DOM; keadaan ada di AR.survey.
 (function (root) {
   var AR = root.AR = root.AR || {};
@@ -3965,7 +4161,7 @@ window.AR=window.AR||{};AR.surveyorSrc="data:image/webp;base64,UklGRipZAABXRUJQV
 (function (root) {
   var AR = root.AR = root.AR || {};
   var G = AR.geo, log = AR.log;
-  var el, ctx, mini, map, world, loader, panel, sync, first, maphud, survey, surveyUi, toastT, v3, picker, rulerPanel, stakeUi, blokIdx = null, px = 1, cache = { v: -1, layers: [], bounds: null };
+  var el, ctx, mini, map, world, loader, panel, sync, first, maphud, survey, surveyUi, toastT, v3, picker, rulerPanel, stakeUi, clino, blokIdx = null, px = 1, cache = { v: -1, layers: [], bounds: null };
   var S = {
     gps: null, ori: null, started: false, errors: {}, zGround: null, bodyCm: 160, view: 'map', saver: false,
     manual: false, manE: 0, manN: 0, rlInput: null,
@@ -3990,7 +4186,7 @@ window.AR=window.AR||{};AR.surveyorSrc="data:image/webp;base64,UklGRipZAABXRUJQV
   // ---- state turunan
   function camPos() {  // UTM absolut
     if (S.manual) return { e: S.manE, n: S.manN };
-    return S.posShow || S.pos;  // sudah disaring (AR.steady)
+    return (S.view !== 'map' && S.posAr) || S.posShow || S.pos;  // sudah disaring (AR.steady); AR dan 3D: ditahan selama goyangan GPS
   }
   // Prioritas: isian manual > tanah dari DEM di titik X,Y + tinggi badan > tinggi GPS + tinggi badan.
   function eyeRL(cam, bounds, dt) {
@@ -4043,6 +4239,7 @@ window.AR=window.AR||{};AR.surveyorSrc="data:image/webp;base64,UklGRipZAABXRUJQV
     el.hint.style.display = world.designs.length ? 'none' : 'block';
   }
   function setView(v) {
+    if (v !== 'ar') clino.open(false);
     S.view = v; document.body.classList.toggle('map', v === 'map'); document.body.classList.toggle('d3', v === 'd3');
     map.show(v === 'map'); v3.show(v === 'd3'); el.d3btn.classList.toggle('on', v === 'd3'); log('tampilan', v);
     if (!S.started) return;  // kamera dinyalakan oleh tombol Mulai
@@ -4074,6 +4271,7 @@ window.AR=window.AR||{};AR.surveyorSrc="data:image/webp;base64,UklGRipZAABXRUJQV
     if (last) S.fps += (1000 / Math.max(1, t - last) - S.fps) * 0.1;
     var dt = last ? (t - last) / 1000 : 0;
     S.posShow = AR.steady.glide(S.posShow, S.pos, dt);
+    S.posAr = AR.steady.hold(S.posAr, S.posShow, S.gps && S.gps.acc, dt, S.gps && S.gps.speed);
     last = t;
     var D = derived(), cam = camPos(), basis = currentBasis(), rl = eyeRL(cam, D.bounds, dt), hp = G.headingPitch(basis);
     S.eye = rl.v;
@@ -4081,7 +4279,7 @@ window.AR=window.AR||{};AR.surveyorSrc="data:image/webp;base64,UklGRipZAABXRUJQV
       map.setUser(cam ? { e: cam.e, n: cam.n, acc: S.manual || !S.gps ? 0 : S.gps.acc, heading: hp.heading } : null);
       map.frame();
     } else if (S.view === 'd3') {
-      if (cam) v3.setUser(cam.e, cam.n, hp.heading); else v3.setUser(null);
+      if (cam) v3.setUser(cam.e, cam.n, hp.heading, !S.manual && S.posAr && S.posAr.mv, S.gps && S.gps.speed); else v3.setUser(null);
       if (S.follow3) v3.follow();
     } else if (S.view === 'ar') {
       if (cam) S.telem = AR.render.draw(ctx, D.layers, { e: cam.e, n: cam.n, z: rl.v }, basis, { radius: S.radius, labelRadius: 400, labels: S.labels, vfov: S.vfov, px: px, pre: polyPre });
@@ -4094,7 +4292,7 @@ window.AR=window.AR||{};AR.surveyorSrc="data:image/webp;base64,UklGRipZAABXRUJQV
     var inp = S.view === 'map' ? { view: 'map', e: mv.cx, n: mv.cy, k: mv.k, gps: S.gps, gpsErr: S.errors.gps, manual: S.manual } : arAim(cam, basis, rl);
     maphud.update(inp);
     S.aim = inp.e == null ? null : { e: inp.e, n: inp.n };  // yang sama dengan kartu koordinat
-    if (t - domT > 250) { domT = t; updateDom(cam, basis, rl, D.bounds); updateStake(cam, hp.heading); }
+    if (t - domT > 250) { domT = t; updateDom(cam, basis, rl, D.bounds); updateStake(S.manual ? cam : S.posShow, hp.heading); clino.update(S.ori && S.ori.basis); }
   }
 
   // ---- stakeout: ketuk 2x garis desain
@@ -4169,13 +4367,23 @@ window.AR=window.AR||{};AR.surveyorSrc="data:image/webp;base64,UklGRipZAABXRUJQV
   function enter() {
     if (S.started) return;
     if (/[?&]nogate/.test(location.search)) { start(); return; }
-    if (AR.kawasan.passOk(localStorage)) { log('izin harian masih berlaku, pemeriksaan awal dilewati'); start(); afterGate(); return; }  // penjaga GPS tetap mengawasi
-    el.go.disabled = true; gateMsg('Memeriksa lokasi Anda…');
-    AR.kawasan.locate().then(function (r) {
+    // lokasi selalu diperiksa saat Mulai; izin harian hanya cadangan bila GPS belum mendapat posisi (penjaga GPS tetap mengawasi)
+    var pass = AR.kawasan.passOk(localStorage);
+    startOri(); el.go.disabled = true; gateMsg('Memeriksa lokasi Anda…');
+    AR.kawasan.locate(pass ? 10000 : 25000).then(function (r) {
       log('gerbang kawasan', r.inside ? 'DALAM' : 'LUAR', 'E', r.e.toFixed(0), 'N', r.n.toFixed(0), 'akurasi', Math.round(r.acc), 'm');
       if (r.inside) { AR.kawasan.grant(localStorage); gateMsg('Anda berada didalam kawasan pertambangan Maruwai Coal.', 'ok'); setTimeout(function () { start(); afterGate(); }, 1500); return; }
+      AR.kawasan.revoke(localStorage);
       gateMsg('Mohon maaf anda tidak berada didalam kawasan pertambangan Maruwai Coal.', 'no'); el.go.textContent = 'Periksa lagi'; el.go.disabled = false;
-    }, function (e) { log('WARN gerbang kawasan gagal', e.message); gateMsg(e.message, 'no'); el.go.textContent = 'Coba lagi'; el.go.disabled = false; });
+    }, function (e) {
+      log('WARN gerbang kawasan gagal', e.message, 'izin harian', pass);
+      if (pass && !e.denied) { gateMsg('GPS belum mendapat posisi. Memakai verifikasi lokasi hari ini.'); setTimeout(function () { start(); afterGate(); }, 2000); return; }
+      gateMsg(e.message, 'no'); el.go.textContent = 'Coba lagi'; el.go.disabled = false;
+    });
+  }
+  function startOri() {  // langsung dari ketukan Mulai: iPhone menolak izin sensor bila diminta setelah menunggu GPS
+    if (S.oriOn) return; S.oriOn = true;
+    AR.sensors.startOrientation(onOri, function () {}).catch(function (e) { S.oriOn = false; setError('ori', e.message); });
   }
   // setelah gerbang: pembukaan pertama (DEM/ortho belum ada di HP) menunggu unduhan lebih dulu; berikutnya langsung ke pemilih desain
   function needsData() { return !world.dem || !world.ortho; }
@@ -4204,8 +4412,8 @@ window.AR=window.AR||{};AR.surveyorSrc="data:image/webp;base64,UklGRipZAABXRUJQV
     if (!/[?&]nogate/.test(location.search)) S.guard = AR.kawasan.guard();
     S.started = true; el.start.style.display = 'none';
     log('mulai', 'secure=' + root.isSecureContext);
-    AR.sensors.startOrientation(onOri, function () {}).catch(function (e) { setError('ori', e.message); });
-openCamera(); startIdle();  // tampilan awal = Peta: kamera baru menyala saat pindah ke AR
+    startOri();
+    openCamera(); startIdle();  // tampilan awal = Peta: kamera baru menyala saat pindah ke AR
     AR.sensors.startGps(onGps, function (m) { setError('gps', m); });
     setTimeout(function () {
       if (!S.ori && !S.sim) { setError('ori', 'Tidak ada sensor orientasi, mode simulasi aktif'); setSim(true); }
@@ -4263,6 +4471,7 @@ openCamera(); startIdle();  // tampilan awal = Peta: kamera baru menyala saat pi
     el.chip.onclick = function () { el.hud.classList.toggle('on'); };
     el.followbtn.onclick = function () { map.setFollow(!map.state.follow); };
     el.fitbtn.onclick = function () { map.fit(); };
+    el.clinobtn.onclick = function () { var on = !clino.isOpen(); if (on && S.view !== 'ar') setView('ar'); clino.open(on); };
     el.rulerbtn.onclick = function () { map.setRuler(!map.state.rulerOn); };
     el.radius.oninput = function () { S.radius = +this.value; syncControls(); };
     el.saver.onchange = function () { S.saver = this.checked; log('hemat baterai', S.saver); savePrefs(); };
@@ -4305,6 +4514,7 @@ openCamera(); startIdle();  // tampilan awal = Peta: kamera baru menyala saat pi
     world.defaultVisible = /[?&]nogate/.test(location.search);  // gerbang aktif: desain baru mati sampai dipilih di pemilih
     picker = AR.picker.create(el.pick, world, loader);
     v3 = AR.view3d.create(el.c3d, world, { log: log });
+    clino = AR.clino.create(el.clino, { changed: function (on) { el.clinobtn.classList.toggle('on', on); } });
     stakeUi = AR.stake.panel(el.stake, function () { setStake(null); });
     [el.map, el.c3d, el.canvas].forEach(function (c) { AR.stake.dblTap(c, stakeTap); });
     survey = AR.survey.create(function () {

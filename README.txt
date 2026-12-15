@@ -1,4 +1,4 @@
-AR Tambang Maruwai Coal - paket GitHub Pages (versi 1.0.17)
+AR Tambang Maruwai Coal - paket GitHub Pages (versi 1.0.19)
 
 Unggah ISI folder ini ke akar situs GitHub Pages (jangan lupa .nojekyll dan folder .well-known).
 Pembaruan: unggah ulang isi folder ini; pengguna mendapat versi baru otomatis saat online.
